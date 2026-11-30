@@ -285,17 +285,6 @@ class MockGuestListInput(BaseModel):
         return unique
 
 
-class AdminMockScheduleInput(MockGuestListInput):
-    student_id: UUID
-    starts_at: datetime
-    prepared_topics: str = Field(default="", max_length=2000)
-
-    @field_validator("prepared_topics")
-    @classmethod
-    def clean_admin_topics(cls, value: str) -> str:
-        return value.strip()
-
-
 class MockRescheduleInput(BaseModel):
     starts_at: datetime
     prepared_topics: str = ""
@@ -325,15 +314,6 @@ def _guest_strings(body: MockGuestListInput | None, fallback: list[str] | None =
     if body is not None:
         return [str(value).strip().lower() for value in body.guest_emails]
     return fallback or _mock_default_guest_emails()
-
-
-def _mock_default_duration() -> int:
-    rows = supabase.table("company_settings").select("settings").eq("id", True).limit(1).execute().data
-    value = (rows[0].get("settings") or {}).get("mock_interview_duration_minutes", 35) if rows else 35
-    try:
-        return max(5, min(180, int(value)))
-    except (TypeError, ValueError):
-        return 35
 
 
 def mock_hours() -> tuple[int, int]:
@@ -641,35 +621,6 @@ def update_mock_duration(booking_id: UUID, body: MockDurationInput,
             raise HTTPException(status_code=503, detail="Duration editing is temporarily unavailable. Contact admin.") from None
         raise HTTPException(status_code=409, detail="This duration could not be saved. Refresh and check for overlapping interviews.") from None
     return {"duration_minutes": body.duration_minutes, "starts_at": start.isoformat(), "ends_at": end.isoformat()}
-
-
-@app.post("/api/admin/mocks/schedule")
-def schedule_admin_mock(body: AdminMockScheduleInput,
-                        admin: Annotated[dict, Depends(require_manager)]) -> dict:
-    if not mock_calendar.configured():
-        raise HTTPException(status_code=503, detail="Connect the LihaTech Google Calendar before scheduling interviews.")
-    students = (supabase.table("students").select("id,status")
-                .eq("id", str(body.student_id)).limit(1).execute().data)
-    if not students or students[0]["status"] != "active":
-        raise HTTPException(status_code=409, detail="Choose an active student.")
-    duration_minutes = _mock_default_duration()
-    hour = _validate_mock_time(body.starts_at, duration_minutes=duration_minutes)
-    first, last = mock_hours()
-    try:
-        booking_id = supabase.rpc("lms_admin_schedule_mock", {
-            "p_student": str(body.student_id),
-            "p_starts_at": hour["starts_at"],
-            "p_duration_minutes": duration_minutes,
-            "p_first_hour": first,
-            "p_last_hour": last,
-            "p_prepared_topics": body.prepared_topics,
-        }).execute().data
-    except Exception as error:
-        if getattr(error, "code", None) == "PGRST202":
-            raise HTTPException(status_code=503, detail="Apply the admin interview scheduling migration first.") from None
-        raise HTTPException(status_code=409, detail="This interview time was just taken. Refresh and choose another.") from None
-    return approve_mock(UUID(str(booking_id)), admin,
-                        MockGuestListInput(guest_emails=body.guest_emails))
 
 
 @app.post("/api/admin/mocks/{booking_id}/approve")

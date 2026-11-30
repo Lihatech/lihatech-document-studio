@@ -133,30 +133,6 @@ class MockApproval(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 401)
 
-    def test_admin_schedules_and_approves_interview(self):
-        self.database.rpc.return_value.execute.return_value.data = BOOKING_ID
-        with patch.object(main, "_validate_mock_time", return_value={
-            "starts_at": "2099-01-01T10:00:00+00:00",
-            "ends_at": "2099-01-01T11:00:00+00:00",
-        }):
-            response = self.client.post("/api/admin/mocks/schedule", json={
-                "student_id": STUDENT_ID,
-                "starts_at": "2099-01-01T10:00:00+00:00",
-                "prepared_topics": "Admin scheduled review",
-                "guest_emails": ["interviewer@example.com"],
-            })
-        self.assertEqual(response.status_code, 200)
-        self.database.rpc.assert_called_once_with("lms_admin_schedule_mock", {
-            "p_student": STUDENT_ID,
-            "p_starts_at": "2099-01-01T10:00:00+00:00",
-            "p_duration_minutes": 35,
-            "p_first_hour": 9,
-            "p_last_hour": 18,
-            "p_prepared_topics": "Admin scheduled review",
-        })
-        self.assertEqual(self.bookings.rows[0]["status"], "booked")
-        self.assertEqual(self.bookings.rows[0]["guest_emails"], ["interviewer@example.com"])
-
     def test_admin_changes_pending_duration(self):
         response = self.client.post(f"/api/admin/mocks/{BOOKING_ID}/duration", json={"duration_minutes": 35})
         self.assertEqual(response.status_code, 200)
