@@ -118,19 +118,24 @@ def calendar_events(starts_at: str, ends_at: str) -> list[dict]:
 
 def create_interview(booking_id: str, student_name: str, student_email: str,
                      starts_at: str, ends_at: str, prepared_topics: str = "",
+                     guest_emails: list[str] | None = None,
                      event_id: str | None = None) -> tuple[str, str]:
     """Use a deterministic event ID so retrying cannot send duplicate invitations."""
     event_id = event_id or "lms" + UUID(booking_id).hex
     with httpx.Client(timeout=12) as client:
         token = _token(client)
         headers = {"Authorization": f"Bearer {token}"}
+        guests = guest_emails or [interviewer_email()]
+        attendee_emails = list(dict.fromkeys(
+            email.strip().lower() for email in [*guests, student_email] if email.strip()
+        ))
         event = {
             "id": event_id,
             "summary": f"LihaTech mock interview - {student_name}",
             "description": "One-to-one mock interview arranged through LihaTech Learn."
                 + ("\n\nTopics prepared by the student:\n" + escape(prepared_topics) if prepared_topics else ""),
             "start": {"dateTime": starts_at}, "end": {"dateTime": ends_at},
-            "attendees": [{"email": interviewer_email()}, {"email": student_email}],
+            "attendees": [{"email": email} for email in attendee_emails],
             "visibility": "private", "guestsCanInviteOthers": False,
             "guestsCanModify": False, "guestsCanSeeOtherGuests": False,
             "conferenceData": {"createRequest": {

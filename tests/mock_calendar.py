@@ -114,6 +114,25 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(seen[0].method, "DELETE")
         self.assertEqual(seen[0].url.params["sendUpdates"], "all")
 
+    def test_custom_guests_are_deduplicated_with_student_attendee(self):
+        seen = []
+
+        def respond(request):
+            if request.url.host == "oauth2.googleapis.com":
+                return httpx.Response(200, json={"access_token": "token"})
+            seen.append(request)
+            if request.method == "POST":
+                return httpx.Response(200, json={"id": EVENT_ID})
+            return httpx.Response(200, json={"hangoutLink": "https://meet.google.com/abc-defg-hij"})
+
+        with self.client_for(respond):
+            mock_calendar.create_interview(BOOKING_ID, "Student", "student@example.com",
+                "2026-10-20T10:00:00+05:30", "2026-10-20T11:00:00+05:30",
+                guest_emails=["Interviewer@example.com", "student@example.com", "interviewer@example.com"])
+        event = next(request for request in seen if request.method == "POST")
+        self.assertEqual([guest["email"] for guest in json.loads(event.content)["attendees"]],
+                         ["interviewer@example.com", "student@example.com"])
+
     def test_free_busy_returns_only_intervals(self):
         seen = []
 

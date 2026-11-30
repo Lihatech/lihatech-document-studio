@@ -60,11 +60,15 @@ class MockApproval(unittest.TestCase):
             "starts_at": "2099-01-01T10:00:00+00:00", "ends_at": "2099-01-01T11:00:00+00:00"}])
         self.students = Table([{"id": STUDENT_ID, "full_name": "Student",
             "email": "student@example.com", "status": "active"}])
+        self.company_settings = Table([{"id": True, "settings": {
+            "mock_interview_guest_emails": ["shahid@example.com"],
+        }}])
         self.database = patch.object(main, "supabase", MagicMock()).start()
         self.database.table.side_effect = {
             "mock_interview_bookings": self.bookings,
             "mock_interview_slots": self.slots,
             "students": self.students,
+            "company_settings": self.company_settings,
         }.get
         main.app.dependency_overrides[main.require_manager] = lambda: {"uid": "admin"}
         self.calendar = patch.object(main.mock_calendar, "configured", return_value=True).start()
@@ -93,7 +97,65 @@ class MockApproval(unittest.TestCase):
         self.assertEqual(self.bookings.rows[0]["status"], "booked")
         self.assertEqual(self.bookings.rows[0]["meeting_url"], "https://meet.google.com/abc-defg-hij")
         self.create.assert_called_once_with(BOOKING_ID, "Student", "student@example.com",
-            "2099-01-01T10:00:00+00:00", "2099-01-01T11:00:00+00:00", "Java basics, SQL joins")
+            "2099-01-01T10:00:00+00:00", "2099-01-01T11:00:00+00:00", "Java basics, SQL joins",
+            guest_emails=["shahid@example.com"])
+        self.assertEqual(self.bookings.rows[0]["guest_emails"], ["shahid@example.com"])
+
+    def test_approval_uses_one_interview_guest_override(self):
+        response = self.client.post(f"/api/admin/mocks/{BOOKING_ID}/approve", json={
+            "guest_emails": ["Interviewer@example.com", "observer@example.com", "interviewer@example.com"],
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.create.call_args.kwargs["guest_emails"],
+                         ["interviewer@example.com", "observer@example.com"])
+        self.assertEqual(self.bookings.rows[0]["guest_emails"],
+                         ["interviewer@example.com", "observer@example.com"])
+
+    def test_guest_override_requires_valid_nonempty_email_list(self):
+        for payload in ({"guest_emails": []}, {"guest_emails": ["not-an-email"]}):
+            response = self.client.post(f"/api/admin/mocks/{BOOKING_ID}/approve", json=payload)
+            self.assertEqual(response.status_code, 422)
+        self.create.assert_not_called()
+
+    def test_admin_can_save_default_guests(self):
+        response = self.client.post("/api/admin/mocks/guests/default", json={
+            "guest_emails": ["Primary@example.com", "observer@example.com", "primary@example.com"],
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["guest_emails"], ["primary@example.com", "observer@example.com"])
+        self.assertEqual(self.company_settings.rows[0]["settings"]["mock_interview_guest_emails"],
+                         ["primary@example.com", "observer@example.com"])
+
+    def test_students_cannot_change_default_guests(self):
+        main.app.dependency_overrides.pop(main.require_manager)
+        response = self.client.post("/api/admin/mocks/guests/default", json={
+            "guest_emails": ["interviewer@example.com"],
+        })
+        self.assertEqual(response.status_code, 401)
+
+    def test_admin_schedules_and_approves_interview(self):
+        self.database.rpc.return_value.execute.return_value.data = BOOKING_ID
+        with patch.object(main, "_validate_mock_time", return_value={
+            "starts_at": "2099-01-01T10:00:00+00:00",
+            "ends_at": "2099-01-01T11:00:00+00:00",
+        }):
+            response = self.client.post("/api/admin/mocks/schedule", json={
+                "student_id": STUDENT_ID,
+                "starts_at": "2099-01-01T10:00:00+00:00",
+                "prepared_topics": "Admin scheduled review",
+                "guest_emails": ["interviewer@example.com"],
+            })
+        self.assertEqual(response.status_code, 200)
+        self.database.rpc.assert_called_once_with("lms_admin_schedule_mock", {
+            "p_student": STUDENT_ID,
+            "p_starts_at": "2099-01-01T10:00:00+00:00",
+            "p_duration_minutes": 35,
+            "p_first_hour": 9,
+            "p_last_hour": 18,
+            "p_prepared_topics": "Admin scheduled review",
+        })
+        self.assertEqual(self.bookings.rows[0]["status"], "booked")
+        self.assertEqual(self.bookings.rows[0]["guest_emails"], ["interviewer@example.com"])
 
     def test_admin_changes_pending_duration(self):
         response = self.client.post(f"/api/admin/mocks/{BOOKING_ID}/duration", json={"duration_minutes": 35})

@@ -269,6 +269,33 @@ class MockDurationInput(BaseModel):
     proposal: bool = False
 
 
+class MockGuestListInput(BaseModel):
+    guest_emails: list[EmailStr] = Field(min_length=1, max_length=10)
+
+    @field_validator("guest_emails")
+    @classmethod
+    def clean_guest_emails(cls, values: list[EmailStr]) -> list[EmailStr]:
+        unique: list[EmailStr] = []
+        seen: set[str] = set()
+        for value in values:
+            key = str(value).strip().lower()
+            if key not in seen:
+                unique.append(value)
+                seen.add(key)
+        return unique
+
+
+class AdminMockScheduleInput(MockGuestListInput):
+    student_id: UUID
+    starts_at: datetime
+    prepared_topics: str = Field(default="", max_length=2000)
+
+    @field_validator("prepared_topics")
+    @classmethod
+    def clean_admin_topics(cls, value: str) -> str:
+        return value.strip()
+
+
 class MockRescheduleInput(BaseModel):
     starts_at: datetime
     prepared_topics: str = ""
@@ -280,6 +307,33 @@ class MockRescheduleInput(BaseModel):
 
 
 MOCK_ZONE = timezone(timedelta(hours=5, minutes=30), 'Asia/Kolkata')
+
+
+def _mock_default_guest_emails() -> list[str]:
+    rows = supabase.table("company_settings").select("settings").eq("id", True).limit(1).execute().data
+    saved = (rows[0].get("settings") or {}).get("mock_interview_guest_emails") if rows else None
+    if isinstance(saved, list):
+        guests = list(dict.fromkeys(
+            str(value).strip().lower() for value in saved if isinstance(value, str) and value.strip()
+        ))
+        if guests:
+            return guests[:10]
+    return [mock_calendar.interviewer_email()]
+
+
+def _guest_strings(body: MockGuestListInput | None, fallback: list[str] | None = None) -> list[str]:
+    if body is not None:
+        return [str(value).strip().lower() for value in body.guest_emails]
+    return fallback or _mock_default_guest_emails()
+
+
+def _mock_default_duration() -> int:
+    rows = supabase.table("company_settings").select("settings").eq("id", True).limit(1).execute().data
+    value = (rows[0].get("settings") or {}).get("mock_interview_duration_minutes", 35) if rows else 35
+    try:
+        return max(5, min(180, int(value)))
+    except (TypeError, ValueError):
+        return 35
 
 
 def mock_hours() -> tuple[int, int]:
@@ -458,7 +512,23 @@ def _validate_mock_time(starts_at: datetime, booking: dict | None = None, durati
 @app.get("/api/admin/mocks/calendar")
 def mock_calendar_status(_admin: Annotated[dict, Depends(require_manager)]) -> dict:
     return {"configured": mock_calendar.configured(),
-            "interviewer_email": os.getenv("MOCK_INTERVIEWER_EMAIL", "")}
+            "interviewer_email": os.getenv("MOCK_INTERVIEWER_EMAIL", ""),
+            "guest_emails": _mock_default_guest_emails()}
+
+
+@app.post("/api/admin/mocks/guests/default")
+def update_mock_default_guests(body: MockGuestListInput,
+                               _admin: Annotated[dict, Depends(require_manager)]) -> dict:
+    guest_emails = _guest_strings(body)
+    rows = supabase.table("company_settings").select("settings").eq("id", True).limit(1).execute().data
+    if not rows:
+        raise HTTPException(status_code=503, detail="Company settings are unavailable.")
+    settings = {**(rows[0].get("settings") or {}), "mock_interview_guest_emails": guest_emails}
+    saved = (supabase.table("company_settings").update({"settings": settings})
+             .eq("id", True).select("id").execute().data)
+    if not saved:
+        raise HTTPException(status_code=409, detail="Guest settings changed. Refresh and try again.")
+    return {"guest_emails": guest_emails}
 
 
 @app.get("/api/admin/mocks/availability")
@@ -573,8 +643,38 @@ def update_mock_duration(booking_id: UUID, body: MockDurationInput,
     return {"duration_minutes": body.duration_minutes, "starts_at": start.isoformat(), "ends_at": end.isoformat()}
 
 
+@app.post("/api/admin/mocks/schedule")
+def schedule_admin_mock(body: AdminMockScheduleInput,
+                        admin: Annotated[dict, Depends(require_manager)]) -> dict:
+    if not mock_calendar.configured():
+        raise HTTPException(status_code=503, detail="Connect the LihaTech Google Calendar before scheduling interviews.")
+    students = (supabase.table("students").select("id,status")
+                .eq("id", str(body.student_id)).limit(1).execute().data)
+    if not students or students[0]["status"] != "active":
+        raise HTTPException(status_code=409, detail="Choose an active student.")
+    duration_minutes = _mock_default_duration()
+    hour = _validate_mock_time(body.starts_at, duration_minutes=duration_minutes)
+    first, last = mock_hours()
+    try:
+        booking_id = supabase.rpc("lms_admin_schedule_mock", {
+            "p_student": str(body.student_id),
+            "p_starts_at": hour["starts_at"],
+            "p_duration_minutes": duration_minutes,
+            "p_first_hour": first,
+            "p_last_hour": last,
+            "p_prepared_topics": body.prepared_topics,
+        }).execute().data
+    except Exception as error:
+        if getattr(error, "code", None) == "PGRST202":
+            raise HTTPException(status_code=503, detail="Apply the admin interview scheduling migration first.") from None
+        raise HTTPException(status_code=409, detail="This interview time was just taken. Refresh and choose another.") from None
+    return approve_mock(UUID(str(booking_id)), admin,
+                        MockGuestListInput(guest_emails=body.guest_emails))
+
+
 @app.post("/api/admin/mocks/{booking_id}/approve")
-def approve_mock(booking_id: UUID, _admin: Annotated[dict, Depends(require_manager)]) -> dict:
+def approve_mock(booking_id: UUID, _admin: Annotated[dict, Depends(require_manager)],
+                 body: MockGuestListInput | None = None) -> dict:
     if not mock_calendar.configured():
         raise HTTPException(status_code=503, detail="Connect the LihaTech Google Calendar before approving requests.")
     rows = (supabase.table("mock_interview_bookings").select("id,slot_id,student_id,status,prepared_topics,updated_at")
@@ -607,16 +707,19 @@ def approve_mock(booking_id: UUID, _admin: Annotated[dict, Depends(require_manag
         claimed = claim.select("id").execute().data
         if not claimed:
             raise HTTPException(status_code=409, detail="This request changed. Refresh and try again.")
+    guest_emails = _guest_strings(body)
     try:
         event_id, meeting_url = mock_calendar.create_interview(str(booking_id), student["full_name"],
-            student["email"], slot["starts_at"], slot["ends_at"], booking.get("prepared_topics", ""))
+            student["email"], slot["starts_at"], slot["ends_at"], booking.get("prepared_topics", ""),
+            guest_emails=guest_emails)
     except mock_calendar.CalendarError as error:
         (supabase.table("mock_interview_bookings").update({"status": "requested", "calendar_error": str(error)})
          .eq("id", str(booking_id)).eq("status", "approving").execute())
         raise HTTPException(status_code=502, detail=str(error)) from None
     saved = (supabase.table("mock_interview_bookings")
              .update({"status": "booked", "calendar_event_id": event_id,
-                      "meeting_url": meeting_url, "calendar_error": None})
+                       "meeting_url": meeting_url, "calendar_error": None,
+                       "guest_emails": guest_emails})
              .eq("id", str(booking_id)).eq("status", "approving").select("id").execute().data)
     if not saved:
         raise HTTPException(status_code=409, detail="Calendar invitation was created, but booking changed. Retry approval to reconcile it.")
@@ -643,9 +746,10 @@ def reschedule_admin_mock(booking_id: UUID, body: MockRequestInput, _admin: Anno
     return {"id": str(booking_id), "status": "reschedule_requested", "starts_at": hour["starts_at"]}
 
 
-def _reschedule_booking(booking_id: UUID, admin: dict) -> dict:
+def _reschedule_booking(booking_id: UUID, admin: dict,
+                        body: MockGuestListInput | None = None) -> dict:
     rows = (supabase.table("mock_interview_bookings")
-            .select("id,slot_id,student_id,status,calendar_event_id,meeting_url,prepared_topics,reschedule_starts_at,reschedule_ends_at,reschedule_prepared_topics")
+            .select("id,slot_id,student_id,status,calendar_event_id,meeting_url,prepared_topics,guest_emails,reschedule_starts_at,reschedule_ends_at,reschedule_prepared_topics")
             .eq("id", str(booking_id)).limit(1).execute().data)
     if not rows or not rows[0].get("reschedule_starts_at") or not rows[0].get("reschedule_ends_at"):
         raise HTTPException(status_code=409, detail="There is no pending reschedule for this interview.")
@@ -670,11 +774,12 @@ def _reschedule_booking(booking_id: UUID, admin: dict) -> dict:
     if any(event["busy"] and event["id"] != booking.get("calendar_event_id") for event in events):
         raise HTTPException(status_code=409, detail="The proposed time now conflicts with Google Calendar.")
     new_event_id = "lmsr" + uuid4().hex
+    guest_emails = _guest_strings(body, booking.get("guest_emails") or None)
     try:
         new_event_id, meeting_url = mock_calendar.create_interview(
             str(booking_id), students[0]["full_name"] or "Student", students[0]["email"],
             proposed_start, proposed_end, booking.get("reschedule_prepared_topics") or booking.get("prepared_topics", ""),
-            event_id=new_event_id)
+            guest_emails=guest_emails, event_id=new_event_id)
     except mock_calendar.CalendarError as error:
         raise HTTPException(status_code=502, detail=str(error)) from None
     old_slot = slots[0]
@@ -685,6 +790,7 @@ def _reschedule_booking(booking_id: UUID, admin: dict) -> dict:
             raise RuntimeError("The interview slot changed while approving the reschedule.")
         saved = (supabase.table("mock_interview_bookings").update({
             "calendar_event_id": new_event_id, "meeting_url": meeting_url, "calendar_error": None,
+            "guest_emails": guest_emails,
             "reschedule_starts_at": None, "reschedule_ends_at": None, "reschedule_prepared_topics": None,
         }).eq("id", str(booking_id)).eq("status", "booked").select("id").execute().data)
         if not saved:
@@ -708,8 +814,9 @@ def _reschedule_booking(booking_id: UUID, admin: dict) -> dict:
 
 
 @app.post("/api/admin/mocks/{booking_id}/reschedule/approve")
-def approve_mock_reschedule(booking_id: UUID, admin: Annotated[dict, Depends(require_manager)]) -> dict:
-    return _reschedule_booking(booking_id, admin)
+def approve_mock_reschedule(booking_id: UUID, admin: Annotated[dict, Depends(require_manager)],
+                            body: MockGuestListInput | None = None) -> dict:
+    return _reschedule_booking(booking_id, admin, body)
 
 
 @app.post("/api/admin/mocks/{booking_id}/reschedule/reject")

@@ -18,14 +18,14 @@ const dateLabel=(day:string)=>new Date(day+'T12:00:00').toLocaleDateString('en-G
 const overlaps=(a:{starts_at:string;ends_at:string},b:{starts_at:string;ends_at:string})=>Date.parse(a.starts_at)<Date.parse(b.ends_at)&&Date.parse(a.ends_at)>Date.parse(b.starts_at);
 const statusLabel:Record<string,string>={requested:'Awaiting review',approving:'Creating meeting',booked:'Confirmed',rejected:'Declined',cancelled:'Cancelled',completed:'Completed',no_show:'Missed'};
 type Availability=InterviewAvailability;
-export default function AdminMockCalendar({bookings,slots,students,batches,members,busy,configured,actionError,onFeedback,onApprove,onDecline,onApproveReschedule,onDeclineReschedule,onCancel,onReschedule,onDetails,onRefresh}:{
-  bookings:Row[];slots:Row[];students:Row[];batches:Row[];members:Row[];onFeedback:(row:Row)=>void;busy:boolean;configured:boolean;actionError?:string;
-  onApprove:(row:Row)=>void;onDecline:(row:Row)=>void;onApproveReschedule:(row:Row)=>void;onDeclineReschedule:(row:Row)=>void;onCancel:(row:Row)=>void;onReschedule:(row:Row,startsAt:string)=>void;onDetails:(row:Row)=>void;onRefresh:()=>Promise<void>;
+export default function AdminMockCalendar({bookings,slots,students,batches,members,busy,configured,defaultGuestEmails=[],actionError,onFeedback,onApprove,onDecline,onApproveReschedule,onDeclineReschedule,onCancel,onReschedule,onDetails,onRefresh}:{
+  bookings:Row[];slots:Row[];students:Row[];batches:Row[];members:Row[];onFeedback:(row:Row)=>void;busy:boolean;configured:boolean;defaultGuestEmails?:string[];actionError?:string;
+  onApprove:(row:Row,guestEmails:string[])=>void;onDecline:(row:Row)=>void;onApproveReschedule:(row:Row,guestEmails:string[])=>void;onDeclineReschedule:(row:Row)=>void;onCancel:(row:Row)=>void;onReschedule:(row:Row,startsAt:string)=>void;onDetails:(row:Row)=>void;onRefresh:()=>Promise<void>;
 }){
   const [selected,setSelected]=useState(todayKey),[month,setMonth]=useState(()=>todayKey().slice(0,7));
   const [events,setEvents]=useState<CalendarEvent[]>([]),[loadedMonth,setLoadedMonth]=useState('');
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
-  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[reviewId,setReviewId]=useState<string|null>(null),[rescheduling,setRescheduling]=useState<Row|null>(null),[rescheduleDay,setRescheduleDay]=useState(''),[rescheduleAvailability,setRescheduleAvailability]=useState<Availability|null>(null),[rescheduleError,setRescheduleError]=useState(''),[rescheduleSlot,setRescheduleSlot]=useState('');
+  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[reviewId,setReviewId]=useState<string|null>(null),[reviewGuests,setReviewGuests]=useState(''),[rescheduling,setRescheduling]=useState<Row|null>(null),[rescheduleDay,setRescheduleDay]=useState(''),[rescheduleAvailability,setRescheduleAvailability]=useState<Availability|null>(null),[rescheduleError,setRescheduleError]=useState(''),[rescheduleSlot,setRescheduleSlot]=useState('');
   const [dayAvailability,setDayAvailability]=useState<InterviewAvailability|null>(null),[dayError,setDayError]=useState('');
   const [durationDraft,setDurationDraft]=useState('35'),[savingDuration,setSavingDuration]=useState(false),[durationError,setDurationError]=useState('');
   const [batchFilter,setBatchFilter]=useState('all'),[studentFilter,setStudentFilter]=useState('all');
@@ -92,7 +92,7 @@ export default function AdminMockCalendar({bookings,slots,students,batches,membe
   }
   function selectDay(day:string){setSelected(day);setMonth(day.slice(0,7));}
   function moveMonth(offset:number){const d=new Date(first);d.setMonth(d.getMonth()+offset);selectDay(dayKey(d));}
-  function reviewRequest(entry:Entry){setDurationDraft(String(interviewMinutes(entry)));setDurationError('');setFilter('all');selectDay(istDay(entry.starts_at));setReviewId(entry.id);}
+  function reviewRequest(entry:Entry){setDurationDraft(String(interviewMinutes(entry)));setDurationError('');setFilter('all');selectDay(istDay(entry.starts_at));setReviewGuests((entry.booking?.guest_emails?.length?entry.booking.guest_emails:defaultGuestEmails).join(', '));setReviewId(entry.id);}
   function startReschedule(row:Row,startsAt:string){setRescheduling(row);setRescheduleDay(istDay(startsAt));setRescheduleSlot('');setRescheduleAvailability(null);selectDay(istDay(startsAt));}
   function closeReschedule(){setRescheduling(null);setRescheduleAvailability(null);setRescheduleError('');setRescheduleSlot('');}
   async function reload(){setRefresh(value=>value+1);await onRefresh();}
@@ -103,8 +103,10 @@ export default function AdminMockCalendar({bookings,slots,students,batches,membe
     event.preventDefault();const target=new Date(date);target.setDate(target.getDate()+offsets[event.key]);const key=dayKey(target);
     keyboardFocus.current=true;selectDay(key);
   }
-  function actions(entry:Entry){const row=entry.booking!;return <div className="admin-calendar-actions">
-    {entry.kind==='request'&&<button className="studio-primary" disabled={busy||savingDuration||(reviewId===entry.id&&Number(durationDraft)!==interviewMinutes(entry))||loading||!!error||!configured||conflicts(entry).length>0||Date.parse(entry.starts_at)<=Date.now()} onClick={()=>entry.proposal?onApproveReschedule(row):onApprove(row)}>{entry.proposal?'Accept reschedule':row.status==='approving'?'Retry approval':'Accept & create Meet'}</button>}
+  const parsedGuests=():string[]=>Array.from(new Set<string>(reviewGuests.split(/[\s,;]+/).map(value=>value.trim().toLowerCase()).filter(Boolean)));
+  const validGuests=()=>{const emails=parsedGuests();return emails.length>0&&emails.length<=10&&emails.every(value=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));};
+  function actions(entry:Entry){const row=entry.booking!,reviewing=reviewId===entry.id,guests=reviewing?parsedGuests():(row.guest_emails?.length?row.guest_emails:defaultGuestEmails);return <div className="admin-calendar-actions">
+    {entry.kind==='request'&&<button className="studio-primary" disabled={busy||savingDuration||(reviewing&&(Number(durationDraft)!==interviewMinutes(entry)||!validGuests()))||loading||!!error||!configured||conflicts(entry).length>0||Date.parse(entry.starts_at)<=Date.now()} onClick={()=>entry.proposal?onApproveReschedule(row,guests):onApprove(row,guests)}>{entry.proposal?'Accept reschedule':row.status==='approving'?'Retry approval':'Accept & create Meet'}</button>}
     {entry.kind==='request'&&<button className="lms-danger-button" disabled={busy||savingDuration} onClick={()=>entry.proposal?onDeclineReschedule(row):onDecline(row)}>{entry.proposal?'Decline reschedule':'Decline request'}</button>}
     <button className="studio-secondary" disabled={busy||savingDuration} onClick={()=>{setReviewId(null);onDetails(row);}}>View details</button>
     {entry.kind==='confirmed'&&!entry.proposal&&<button className="lms-danger-button" disabled={busy} onClick={()=>onCancel(row)}>Cancel interview</button>}
@@ -160,6 +162,6 @@ export default function AdminMockCalendar({bookings,slots,students,batches,membe
       <p>Ends at {Number(durationDraft)>=5&&Number(durationDraft)<=180?time(new Date(Date.parse(review.starts_at)+Number(durationDraft)*60000).toISOString()):'—'} IST. Save the duration before accepting.</p>
       {durationError&&<p role="alert" className="admin-calendar-conflict">{durationError}</p>}
       <button className="studio-secondary" type="submit" disabled={busy||savingDuration||Number(durationDraft)===interviewMinutes(review)}>{savingDuration?'Saving…':'Save duration'}</button>
-    </form>}{requestHelp(review)}{!conflicts(review).length&&!loading&&!error&&<p className="admin-calendar-available">No calendar conflicts for this time.</p>}{loading&&<p role="status">Checking the calendar before approval…</p>}{actionError&&<p className="admin-calendar-conflict" role="alert">{actionError}</p>}{actions(review)}<p className="admin-calendar-review-note">Accepting creates the Meet link and sends the calendar invitation to the student.</p></div></Modal>}
+    </form>}{requestHelp(review)}{!conflicts(review).length&&!loading&&!error&&<p className="admin-calendar-available">No calendar conflicts for this time.</p>}<label className="lms-form">Guests for this interview<input type="text" value={reviewGuests} onChange={event=>setReviewGuests(event.target.value)} placeholder="name@example.com, another@example.com" aria-describedby="interview-guest-help"/></label><p id="interview-guest-help" className="admin-calendar-review-note">Separate multiple guest emails with commas. This changes only this interview; the student is invited automatically.</p>{reviewGuests&&!validGuests()&&<p className="admin-calendar-conflict" role="alert">Enter 1–10 valid guest email addresses.</p>}{loading&&<p role="status">Checking the calendar before approval…</p>}{actionError&&<p className="admin-calendar-conflict" role="alert">{actionError}</p>}{actions(review)}<p className="admin-calendar-review-note">Accepting creates the Meet link and sends the invitation to the student and these guests.</p></div></Modal>}
   </section>;
 }
