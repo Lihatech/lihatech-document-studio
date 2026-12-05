@@ -151,7 +151,7 @@ export function normalizeSettings(saved: Partial<CompanySettings> = {}): Company
   // Refresh only shipped asset URLs after a new build; preserve uploaded image data and external URLs.
   for (const [field, marker] of [['logoUrl', 'horizontal_logo'], ['signatureUrl', 'sign%20WO%20BG'], ['stampUrl', 'stamp%20WO%20BG']] as const) {
     const value = settings[field];
-    if (!value || (value.startsWith('/assets/') && value.includes(marker))) settings[field] = DEFAULT_COMPANY_SETTINGS[field];
+    if (!value || (value.startsWith('/assets/') && (value.includes(marker) || (field === 'logoUrl' && value.includes('techliha-horizontal-logo'))))) settings[field] = DEFAULT_COMPANY_SETTINGS[field];
   }
   return settings;
 }
