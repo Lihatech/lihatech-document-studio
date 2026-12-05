@@ -27,9 +27,9 @@ export default function CertificateApplication() {
     finally{setBusy(false);}
   }
   return <main className="certificate-application"><div className="certificate-application-shell">
-    <header className="application-brand"><a href="/" aria-label="LihaTech home"><img src="/lihatech-logo-official.png" alt="LihaTech" width="52" height="52"/></a><div><strong>LihaTech</strong><span>Certificate applications</span></div></header>
+    <header className="application-brand"><a href="/" aria-label="TechLiha home"><img src="/techliha-logo-official.png" alt="TechLiha" width="52" height="52"/></a><div><strong>TechLiha</strong><span>Certificate applications</span></div></header>
     <div className="application-heading">
-    <p className="application-eyebrow">LIHATECH · CERTIFICATES</p>
+    <p className="application-eyebrow">TECHLIHA · CERTIFICATES</p>
     <h1>Apply for your certificate</h1>
     <p>Request a completion certificate and receive your approved PDF by email.</p></div>
     <section className="certificate-application-card panel request-form-panel">

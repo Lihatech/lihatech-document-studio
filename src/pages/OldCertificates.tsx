@@ -267,7 +267,7 @@ export default function OldCertificates({
 
       const canvas = await captureCertificate(certElement);
       const { pdfBlob } = await createCertificatePdf(canvas, { includePreview: false });
-      const fileName = `LihaTech_Certificate_${c.candidateName.replace(/\s+/g, '_')}_${c.certificateId}.pdf`;
+      const fileName = `TechLiha_Certificate_${c.candidateName.replace(/\s+/g, '_')}_${c.certificateId}.pdf`;
       saveAs(pdfBlob, fileName);
     } catch (err) {
       console.error('Failed to generate Certificate PDF', err);
@@ -313,7 +313,7 @@ export default function OldCertificates({
         }
         
         const groupName = selectedBulkGroup.programName.replace(/\s+/g, '_');
-        const fileName = `LihaTech_Bulk_Certificates_${groupName}_${selectedBulkGroup.issueDate}.pdf`;
+        const fileName = `TechLiha_Bulk_Certificates_${groupName}_${selectedBulkGroup.issueDate}.pdf`;
         const pdfBlob = pdf.output('blob');
         saveAs(pdfBlob, fileName);
       } else {
@@ -348,7 +348,7 @@ export default function OldCertificates({
         
         const content = await zip.generateAsync({ type: 'blob' });
         const groupName = selectedBulkGroup.programName.replace(/\s+/g, '_');
-        saveAs(content, `LihaTech_Bulk_Certificates_${groupName}_${selectedBulkGroup.issueDate}.zip`);
+        saveAs(content, `TechLiha_Bulk_Certificates_${groupName}_${selectedBulkGroup.issueDate}.zip`);
       }
     } catch (err) {
       console.error('Failed to generate bulk certificates PDF', err);

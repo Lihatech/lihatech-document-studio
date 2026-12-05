@@ -4,7 +4,7 @@ import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signO
 const env = import.meta.env;
 const allowedEmails = (env.VITE_FIREBASE_ALLOWED_EMAILS as string | undefined || '')
   .split(',').map(email => email.trim().toLowerCase()).filter(Boolean);
-const allowedDomain = (env.VITE_FIREBASE_ALLOWED_EMAIL_DOMAIN as string | undefined || 'lihatech.com')
+const allowedDomain = (env.VITE_FIREBASE_ALLOWED_EMAIL_DOMAIN as string | undefined || 'techliha.com')
   .trim().toLowerCase();
 
 export const isAllowedCompanyUser = (user: Pick<User, 'email'>) => {
@@ -14,7 +14,7 @@ export const isAllowedCompanyUser = (user: Pick<User, 'email'>) => {
   return Boolean(allowedDomain) && email.endsWith(`@${allowedDomain}`);
 };
 
-export const COMPANY_ACCESS_WARNING = 'This Google account is not approved for LihaTech Document Studio. Please sign in with an approved LihaTech account.';
+export const COMPANY_ACCESS_WARNING = 'This Google account is not approved for TechLiha Document Studio. Please sign in with an approved TechLiha account.';
 
 const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY as string | undefined,

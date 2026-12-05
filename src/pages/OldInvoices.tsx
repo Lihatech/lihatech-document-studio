@@ -298,12 +298,12 @@ export default function OldInvoices({
         const pdfBlob = pdf.output('blob');
 
         const cleanClient = inv.clientName.replace(/[\s/\\?%*:|"<>]+/g, '_');
-        const fileName = `LihaTech_Invoice_${inv.invoiceNumber}_${cleanClient}.pdf`;
+        const fileName = `TechLiha_Invoice_${inv.invoiceNumber}_${cleanClient}.pdf`;
         zip.file(fileName, pdfBlob);
       }
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      saveAs(zipBlob, `LihaTech_Bulk_Invoices_${group.invoiceDate.replace(/[/\\?%*:|"<>]/g, '-')}.zip`);
+      saveAs(zipBlob, `TechLiha_Bulk_Invoices_${group.invoiceDate.replace(/[/\\?%*:|"<>]/g, '-')}.zip`);
     } catch (err) {
       console.error('Failed to generate Bulk Invoices ZIP file', err);
     } finally {

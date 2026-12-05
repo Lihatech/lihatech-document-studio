@@ -1,6 +1,6 @@
 # Admin Dashboard Page Overrides
 
-> **PROJECT:** LihaTech LMS Admin
+> **PROJECT:** TechLiha LMS Admin
 > **Generated:** 2026-10-07 12:14:59
 > **Page Type:** Dashboard / Data View
 

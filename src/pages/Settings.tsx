@@ -257,7 +257,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="info@lihatech.com"
+                      placeholder="info@techliha.com"
                       className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-900 dark:text-white outline-none"
                     />
                   </div>
@@ -308,7 +308,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. LihaTech Solutions Pvt. Ltd."
+                    placeholder="e.g. TechLiha Solutions Pvt. Ltd."
                     className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-900 dark:text-white font-semibold outline-none"
                   />
                 </div>
@@ -342,7 +342,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                     type="text"
                     value={website}
                     onChange={(e) => setWebsite(e.target.value)}
-                    placeholder="www.lihatech.com"
+                    placeholder="www.techliha.com"
                     className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-900 dark:text-white outline-none"
                   />
                 </div>
@@ -396,7 +396,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                     type="text"
                     value={accountHolder}
                     onChange={(e) => setAccountHolder(e.target.value)}
-                    placeholder="LihaTech Solutions Private Limited"
+                    placeholder="TechLiha Solutions Private Limited"
                     className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-900 dark:text-white font-semibold outline-none"
                   />
                 </div>
@@ -429,7 +429,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                     type="text"
                     value={upiId}
                     onChange={(e) => setUpiId(e.target.value)}
-                    placeholder="lihatech@hdfcbank"
+                    placeholder="techliha@hdfcbank"
                     className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-900 dark:text-white outline-none"
                   />
                 </div>
@@ -460,7 +460,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                   rows={5}
                   value={defaultTermsText}
                   onChange={(e) => setDefaultTermsText(e.target.value)}
-                  placeholder="1. All checks payable to LihaTech Solutions Pvt. Ltd...&#10;2. GST 18% applied..."
+                  placeholder="1. All checks payable to TechLiha Solutions Pvt. Ltd...&#10;2. GST 18% applied..."
                   className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-900 dark:text-white outline-none resize-none font-mono leading-relaxed"
                 />
               </div>
@@ -620,7 +620,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                     type="text"
                     value={directorDesignation}
                     onChange={(e) => setDirectorDesignation(e.target.value)}
-                    placeholder="e.g. Director, LihaTech"
+                    placeholder="e.g. Director, TechLiha"
                     className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-900 dark:text-white outline-none"
                   />
                 </div>

@@ -1,8 +1,8 @@
 import type { CompanySettings, RecentActivity } from '../types';
 import type { StudioData } from '../lib/documentStudio';
 import uploadedSign from '../../sign WO BG-1.png';
-import uploadedStamp from '../../stamp WO BG.png';
-import uploadedLogo from '../../horizontal_logo-removebg-preview.png';
+import uploadedStamp from '../../techliha-stamp.png';
+import uploadedLogo from '../../techliha-horizontal-logo.png';
 
 // Embedded default high-quality SVG data for Logo, Stamp, and Signature
 const DEFAULT_LOGO_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" width="420" height="100">
@@ -36,7 +36,7 @@ const DEFAULT_LOGO_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/
     <path d="M 33,74 C 45,86 72,83 82,64 C 80,72 65,86 46,84 C 38,83 33,77 33,74 Z" fill="%23FFFFFF" opacity="0.95" />
     
     <!-- Brand Name text -->
-    <text x="115" y="52" font-family="'Inter', sans-serif" font-size="36" font-weight="900" fill="%230F172A" letter-spacing="-0.5">LihaTech</text>
+    <text x="115" y="52" font-family="'Inter', sans-serif" font-size="36" font-weight="900" fill="%230F172A" letter-spacing="-0.5">TechLiha</text>
     <text x="115" y="76" font-family="'Inter', sans-serif" font-size="11" font-weight="800" fill="%23475569" letter-spacing="4.5">Plan . Practice . Patience</text>
   </g>
 </svg>`;
@@ -55,7 +55,7 @@ const DEFAULT_STAMP_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org
   <path id="stamp-text-path-bottom" d="M 142,80 A 62,62 0 0,1 18,80" fill="none" />
   
   <text font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="%231E3A8A" letter-spacing="1">
-    <textPath href="%23stamp-text-path-top" startOffset="50%" text-anchor="middle">LIHATECH • AI AGENCY</textPath>
+    <textPath href="%23stamp-text-path-top" startOffset="50%" text-anchor="middle">TECHLIHA • AI AGENCY</textPath>
   </text>
   
   <text font-family="'Inter', sans-serif" font-size="9" font-weight="600" fill="%231E3A8A" letter-spacing="1">
@@ -73,12 +73,12 @@ const DEFAULT_STAMP_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org
 </svg>`;
 
 export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
-  name: 'LihaTech',
+  name: 'TechLiha',
   tagline: 'Plan . Practice . Patience',
   address: '',
-  email: 'info@lihatech.com',
+  email: 'info@techliha.com',
   phone: '',
-  website: 'www.lihatech.com',
+  website: 'www.techliha.com',
   gstNumber: '',
   panNumber: '',
   bankName: '',
@@ -88,8 +88,8 @@ export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
   upiId: '',
   qrCodeUrl: '', // QR code can be dynamic or drawn
   logoUrl: uploadedLogo || DEFAULT_LOGO_SVG,
-  directorName: 'Director LihaTech',
-  directorDesignation: 'Director LihaTech',
+  directorName: 'Director TechLiha',
+  directorDesignation: 'Director TechLiha',
   signatureUrl: uploadedSign || DEFAULT_SIGNATURE_SVG,
   stampUrl: uploadedStamp || DEFAULT_STAMP_SVG,
   defaultGstPercent: 18,
@@ -142,6 +142,12 @@ export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
 
 export function normalizeSettings(saved: Partial<CompanySettings> = {}): CompanySettings {
   const settings = { ...DEFAULT_COMPANY_SETTINGS, ...saved };
+  // Upgrade exact legacy defaults while preserving genuinely customized company details.
+  if (settings.name === 'LihaTech') settings.name = 'TechLiha';
+  if (settings.email === 'info@lihatech.com') settings.email = 'info@techliha.com';
+  if (settings.website === 'www.lihatech.com') settings.website = 'www.techliha.com';
+  if (settings.directorName === 'Director LihaTech') settings.directorName = 'Director TechLiha';
+  if (settings.directorDesignation === 'Director LihaTech') settings.directorDesignation = 'Director TechLiha';
   // Refresh only shipped asset URLs after a new build; preserve uploaded image data and external URLs.
   for (const [field, marker] of [['logoUrl', 'horizontal_logo'], ['signatureUrl', 'sign%20WO%20BG'], ['stampUrl', 'stamp%20WO%20BG']] as const) {
     const value = settings[field];

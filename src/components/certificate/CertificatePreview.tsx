@@ -589,7 +589,7 @@ export default function CertificatePreview({
         .replace(/[^\w\s-]/g, '')
         .replace(/\s+/g, '_');
       
-      const fileName = `LihaTech_Certificate_${safeCandidateName}_${certificate.certificateId || 'ID'}.pdf`;
+      const fileName = `TechLiha_Certificate_${safeCandidateName}_${certificate.certificateId || 'ID'}.pdf`;
 
       // Prefer offscreen capture node for perfect unscaled 1:1 crispness
       const targetElement = offscreenCertRef.current || divRef?.current || certRef.current;
@@ -779,7 +779,7 @@ export default function CertificatePreview({
             }}
           >
             
-            {/* Flexible issuer header: show LihaTech alone or alongside a partner institute. */}
+            {/* Flexible issuer header: show TechLiha alone or alongside a partner institute. */}
             <div
               className={`select-none absolute top-10 left-0 right-0 mx-auto text-center ${layoutEditing ? 'pointer-events-auto cursor-move' : 'pointer-events-none'} ${getElementClass('issuer')}`}
               style={getLayoutBoxStyle('issuer', '40px')}
@@ -822,7 +822,7 @@ export default function CertificatePreview({
                       </svg>
                     </div>
                     <div className="flex flex-col text-left font-sans">
-                      <span className="text-4xl font-black tracking-tight text-[#0A2540] leading-none">LihaTech</span>
+                      <span className="text-4xl font-black tracking-tight text-[#0A2540] leading-none">TechLiha</span>
                       <span className="text-[12px] font-extrabold text-slate-500 tracking-wide mt-1.5">Plan . Practice . Patience</span>
                     </div>
                   </div>
@@ -1118,7 +1118,7 @@ export default function CertificatePreview({
                       <path id="stamp-text-bottom" d="M 142,80 A 62,62 0 0,1 18,80" />
                       
                       <text className={`font-sans text-[10px] font-black tracking-widest ${selectedTemplate === 'emerald' ? 'fill-teal-700' : selectedTemplate === 'academic' ? 'fill-slate-700' : 'fill-[#1E3A8A]'}`}>
-                        <textPath href="#stamp-text-top" startOffset="50%" textAnchor="middle">LIHATECH • KOLHAPUR</textPath>
+                        <textPath href="#stamp-text-top" startOffset="50%" textAnchor="middle">TECHLIHA • KOLHAPUR</textPath>
                       </text>
                       <text className={`font-sans text-[8px] font-bold tracking-widest ${selectedTemplate === 'emerald' ? 'fill-teal-700' : selectedTemplate === 'academic' ? 'fill-slate-700' : 'fill-[#1E3A8A]'}`}>
                         <textPath href="#stamp-text-bottom" startOffset="50%" textAnchor="middle">PLAN . PRACTICE . PATIENCE</textPath>

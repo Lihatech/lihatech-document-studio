@@ -74,9 +74,9 @@ def send_certificate(row, applicant):
     message = EmailMessage()
     message['From'] = user
     message['To'] = applicant['email']
-    message['Subject'] = 'Your LihaTech certificate'
-    message.set_content(f"Hello {row['full_name']},\n\nYour certificate for {row['course_name']} is attached.\nStudent ID: {applicant['student_code']}\n\nRegards,\nLihaTech")
-    message.add_attachment(decode_pdf(row['pdf_base64']), maintype='application', subtype='pdf', filename='LihaTech-Certificate.pdf')
+    message['Subject'] = 'Your TechLiha certificate'
+    message.set_content(f"Hello {row['full_name']},\n\nYour certificate for {row['course_name']} is attached.\nStudent ID: {applicant['student_code']}\n\nRegards,\nTechLiha")
+    message.add_attachment(decode_pdf(row['pdf_base64']), maintype='application', subtype='pdf', filename='TechLiha-Certificate.pdf')
     with smtplib.SMTP_SSL('smtp.hostinger.com', 465, timeout=30, context=ssl.create_default_context()) as smtp:
         smtp.login(user, password)
         smtp.send_message(message)
@@ -132,7 +132,7 @@ def register(app, db, require_manager):
         if row['status'] != 'approved' or not row.get('pdf_base64'):
             raise HTTPException(404, 'An approved certificate PDF is not available for this application.')
         return Response(content=decode_pdf(row['pdf_base64']), media_type='application/pdf', headers={
-            'Content-Disposition': 'inline; filename="LihaTech-Certificate.pdf"',
+            'Content-Disposition': 'inline; filename="TechLiha-Certificate.pdf"',
             'Cache-Control': 'private, no-store',
             'X-Content-Type-Options': 'nosniff',
         })

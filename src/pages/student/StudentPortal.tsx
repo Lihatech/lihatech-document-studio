@@ -22,7 +22,7 @@ const navItems = [
 ].filter(item=>studentMaterialsEnabled||item.path!=='/student/learning');
 type MaterialViewer = { title: string; loading?: boolean; kind?: 'pdf' | 'image' | 'link' | 'unsupported'; url?: string;originalUrl?:string;filename?:string; blob?: Blob; error?: string };
 const PdfMaterialPreview = React.lazy(() => import('../../components/lms/PdfMaterialPreview'));
-// Reuses the LihaTech Learn sidebar, hero, cards and responsive styles from lihatech-lms.
+// Reuses the TechLiha Learn sidebar, hero, cards and responsive styles from the original LMS shell.
 export default function StudentPortal({path:requestedPath,navigate,onLogout}:{path:string;navigate:(path:string)=>void;onLogout:()=>void}) {
   const path=!studentMaterialsEnabled&&requestedPath==='/student/learning'?'/student':requestedPath;
   useEffect(()=>{if(path!==requestedPath)navigate(path);},[requestedPath,path]);
@@ -47,7 +47,7 @@ export default function StudentPortal({path:requestedPath,navigate,onLogout}:{pa
     const focus=()=>void reload();window.addEventListener('focus',focus);window.addEventListener('lihatech-notification-open',focus);
     return()=>{mounted.current=false;window.clearInterval(timer);window.removeEventListener('focus',focus);window.removeEventListener('lihatech-notification-open',focus);if(viewerBlobUrl.current)URL.revokeObjectURL(viewerBlobUrl.current);};
   },[]);
-  useEffect(()=>{document.title=`${navItems.find(n=>n.path===path)?.label??'Overview'} | LihaTech Learn`;document.getElementById('student-content')?.focus({preventScroll:true});},[path]);
+  useEffect(()=>{document.title=`${navItems.find(n=>n.path===path)?.label??'Overview'} | TechLiha Learn`;document.getElementById('student-content')?.focus({preventScroll:true});},[path]);
   async function action(fn:()=>Promise<unknown>,message:string) {
     setBusy(true);setActionError('');setNotice('');
     try{await fn();setNotice(message);await reload();return true;}catch(e){setActionError(e instanceof Error?e.message:'The action could not be completed.');return false;}finally{setBusy(false);}
@@ -117,11 +117,11 @@ export default function StudentPortal({path:requestedPath,navigate,onLogout}:{pa
   if(student&&student.status!=='active')return <div className="student-portal"><main className="page-content"><section className="panel" role="alert"><LockKeyhole size={28}/><h1>Your access is blocked</h1><p>Your account is {student.status}. Contact admin to restore your access.</p>{error&&<p className="student-error">{error}</p>}<div className="student-card-actions"><button type="button" className="outline-button" onClick={()=>void reload()}>Retry access</button><button type="button" className="primary-button" onClick={onLogout}>Sign out</button></div></section></main></div>;
   return <div className="student-portal"><div className="app-shell">
     <a className="student-skip" href="#student-content">Skip to learning content</a>
-    <aside className="sidebar"><div className="brand-lockup"><img src="/lihatech-logo-official.png" alt="LihaTech"/><div><strong>LihaTech</strong><span>LEARN</span></div></div><div className="sidebar-label">LEARNING SPACE</div>
+    <aside className="sidebar"><div className="brand-lockup"><img src="/techliha-logo-official.png" alt="TechLiha"/><div><strong>TechLiha</strong><span>LEARN</span></div></div><div className="sidebar-label">LEARNING SPACE</div>
       <nav className="sidebar-nav" aria-label="Student navigation">{navItems.filter(item=>item.path!=='/student/profile').map(({path:p,label,icon:Icon})=><StudioLink key={p} href={p} navigate={navigate} className={`nav-item ${path===p?'active':''}`}><Icon size={18}/><span>{label}</span><NotificationBadge path={p}/></StudioLink>)}</nav>
       <div className="sidebar-bottom"><StudioLink href="/student/profile" navigate={navigate} className={`student-sidebar-profile ${path==='/student/profile'?'active':''}`}><span className="avatar">{initials}</span><span className="student-sidebar-profile-name"><strong>{student?.profile_completed_at?student.full_name:'Complete your profile'}</strong><small>View your profile</small></span><ChevronRight size={17}/></StudioLink><button className="nav-item student-signout" onClick={onLogout}><LogOut size={17}/>Sign out</button></div>
     </aside>
-    <div className="app-main"><header className="topbar"><strong>LihaTech Learn</strong><StudentNotifications navigate={navigate}/></header>
+    <div className="app-main"><header className="topbar"><strong>TechLiha Learn</strong><StudentNotifications navigate={navigate}/></header>
       <nav className="student-mobile-nav" style={{gridTemplateColumns:`repeat(${navItems.length},minmax(0,1fr))`}} aria-label="Student navigation">{navItems.map(({path:p,label,icon:Icon})=><StudioLink key={p} href={p} navigate={navigate} className={path===p?'active':''}><Icon size={18}/><span>{label}</span></StudioLink>)}</nav>
       <main id="student-content" tabIndex={-1} className="page-content">
         {error && <div role="alert" className="student-error">{error}<button className="outline-button" onClick={reload}>Retry</button></div>}
@@ -129,7 +129,7 @@ export default function StudentPortal({path:requestedPath,navigate,onLogout}:{pa
         {notice && <p role="status" className="student-notice">{notice}</p>}
         {!data&&!error&&<p role="status">Loading your learning space…</p>}
         {data && <>
-          <div className="page-header"><div><p className="eyebrow">LIHATECH LEARN</p><h1>{overview?(student.profile_completed_at?`Welcome, ${student.full_name.split(' ')[0]}.`:'Welcome to LihaTech Learn.'):navItems.find(n=>n.path===path)?.label}</h1><p className="page-intro">{path==='/student/mocks'?`Choose a date and ${interviewDuration}-minute time slot. Admin will confirm and send the Meet invitation.`:path==='/student/learning'?'Materials shared with your batch appear here during its access period.':path==='/student/documents'?'Request a certificate or offer letter and follow its progress here.':overview?studentMaterialsEnabled?'Open your materials and manage your mock interviews in one place.':'Manage interviews, documents and your profile in one place.':'Your registered details and batch access.'}</p></div>
+          <div className="page-header"><div><p className="eyebrow">TECHLIHA LEARN</p><h1>{overview?(student.profile_completed_at?`Welcome, ${student.full_name.split(' ')[0]}.`:'Welcome to TechLiha Learn.'):navItems.find(n=>n.path===path)?.label}</h1><p className="page-intro">{path==='/student/mocks'?`Choose a date and ${interviewDuration}-minute time slot. Admin will confirm and send the Meet invitation.`:path==='/student/learning'?'Materials shared with your batch appear here during its access period.':path==='/student/documents'?'Request a certificate or offer letter and follow its progress here.':overview?studentMaterialsEnabled?'Open your materials and manage your mock interviews in one place.':'Manage interviews, documents and your profile in one place.':'Your registered details and batch access.'}</p></div>
             {enrollment&&path==='/student/learning'&&<span className="pill blue">{enrollment.name}</span>}
           </div>
           {!student.profile_completed_at ? <StudentProfileForm student={student} firstLogin busy={busy} onSave={saveProfile}/> : <>

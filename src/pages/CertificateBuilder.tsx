@@ -166,7 +166,7 @@ export default function CertificateBuilder({
 
   const handleSaveCertificate = async () => {
     if(submitRef.current)return;
-    if(studentId.trim()&&!/^LT-(?:CERT-)?STU-[0-9]+$/.test(studentId.trim())){showWarning('Enter a valid LihaTech student ID, or leave it empty for a document without a registered student.');return;}
+    if(studentId.trim()&&!/^LT-(?:CERT-)?STU-[0-9]+$/.test(studentId.trim())){showWarning('Enter a valid TechLiha student ID, or leave it empty for a document without a registered student.');return;}
     if (!candidateName.trim()) {
       showWarning('Candidate Name is required!');
       return;

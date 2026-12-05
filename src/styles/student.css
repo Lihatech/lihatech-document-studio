@@ -1,4 +1,4 @@
-/* Scoped layout reused from lihatech-lms/src/styles.css. */
+/* Scoped layout reused from the original LMS project styles. */
 .student-portal { --navy:#062b4b; --navy-deep:#041f37; --blue:#078edb; --cyan:#00b9e8; --sky:#45d8f5; --canvas:#f5f9fb; --surface:#fff; --ink:#082f4d; --muted:#60798a; --line:#dbeaf0; --teal:#0f9d8f; --teal-soft:#e7f7f5; --violet:#7868df; --violet-soft:#f0eeff; --amber:#d97706; --amber-soft:#fff4df; --shadow:0 12px 30px rgba(6,43,75,.07); --shadow-sm:0 2px 10px rgba(6,43,75,.05); }
 .student-portal * { box-sizing:border-box; }
 .student-portal { scroll-behavior:smooth; }

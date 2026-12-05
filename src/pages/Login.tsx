@@ -32,8 +32,8 @@ export default function Login({ authError = '' }: LoginProps) {
       <div className="relative z-10 mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-sm items-center justify-center">
         <div className="w-full">
           <div className="mb-8 text-center">
-            <img src="/lihatech-logo-official.png" alt="LihaTech" className="mx-auto h-20 w-20 object-contain" />
-            <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-[#062b4b]">LihaTech</h1>
+            <img src="/techliha-logo-official.png" alt="TechLiha" className="mx-auto h-20 w-20 object-contain" />
+            <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-[#062b4b]">TechLiha</h1>
             <p className="mt-1 text-xs font-semibold uppercase tracking-[0.22em] text-[#078edb]">Learning portal</p>
           </div>
 
@@ -64,7 +64,7 @@ export default function Login({ authError = '' }: LoginProps) {
             <a href="/privacy.html" className="inline-flex min-h-11 items-center rounded-lg px-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#07547e]">Privacy Policy</a>
             <a href="/terms.html" className="inline-flex min-h-11 items-center rounded-lg px-3 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#07547e]">Terms of Use</a>
           </nav>
-          <p className="mt-3 text-center text-xs text-slate-500">© {new Date().getFullYear()} LihaTech Solutions</p>
+          <p className="mt-3 text-center text-xs text-slate-500">© {new Date().getFullYear()} TechLiha Solutions</p>
         </div>
       </div>
     </main>

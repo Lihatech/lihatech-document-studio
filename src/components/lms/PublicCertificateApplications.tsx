@@ -27,7 +27,7 @@ export default function PublicCertificateApplications({settings,renderReview}:Pr
     try{
       const blob=await(await lmsFetch(`${endpoint}/${row.id}/pdf`)).blob();
       if(blob.type.split(';')[0]!=='application/pdf')throw new Error('The saved certificate PDF could not be loaded.');
-      const filename=`LihaTech-Certificate-${row.certificate_applicants.student_code}.pdf`;
+      const filename=`TechLiha-Certificate-${row.certificate_applicants.student_code}.pdf`;
       if(download){const{saveAs}=await import('file-saver');saveAs(blob,filename);}
       else setViewer({blob,name:row.full_name,filename});
     }catch(e){setError(e instanceof Error?e.message:'Could not open the saved certificate.');}

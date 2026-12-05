@@ -173,7 +173,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
       
       const docType = letter.letterType === 'Job Offer' ? 'Job_Offer' : letter.letterType.replace(/\s+/g, '_');
       const safeCandidateName = letter.candidateName.replace(/\s+/g, '_');
-      const fileName = `LihaTech_${docType}_${safeCandidateName}.pdf`;
+      const fileName = `TechLiha_${docType}_${safeCandidateName}.pdf`;
       saveAs(blob, fileName);
     } catch (err) {
       console.error('Failed to generate PDF', err);
@@ -211,7 +211,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                     {settings.logoUrl ? (
                       <img 
                         src={settings.logoUrl} 
-                        alt="LihaTech Logo" 
+                        alt="TechLiha Logo"
                         className="h-20 w-auto object-contain"
                         referrerPolicy="no-referrer"
                       />
@@ -567,7 +567,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                     {settings.logoUrl ? (
                       <img 
                         src={settings.logoUrl} 
-                        alt="LihaTech Logo" 
+                        alt="TechLiha Logo"
                         className="h-16 w-auto object-contain"
                         referrerPolicy="no-referrer"
                       />
@@ -615,11 +615,11 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                   <p className="font-black text-black text-[15.5px]">Dear {letter.candidateName},</p>
                   
                   <p className="font-black text-[15.5px] text-black uppercase tracking-wide">
-                    Welcome to LihaTech.
+                    Welcome to TechLiha.
                   </p>
                   
                   <p>
-                    With reference to your application and subsequent discussions, we are pleased to offer you the position of <strong className="text-black font-black">“{letter.designation}”</strong> at LihaTech, subject to the terms and conditions mentioned in this letter.
+                    With reference to your application and subsequent discussions, we are pleased to offer you the position of <strong className="text-black font-black">“{letter.designation}”</strong> at TechLiha, subject to the terms and conditions mentioned in this letter.
                   </p>
                   
                   <p>
@@ -639,7 +639,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                   </p>
 
                   <p className="font-black text-black text-[14.5px]">
-                    We are pleased to welcome you to LihaTech and look forward to a successful and mutually rewarding association.
+                    We are pleased to welcome you to TechLiha and look forward to a successful and mutually rewarding association.
                   </p>
                 </div>
               </div>
@@ -647,7 +647,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
               {/* Page Footer */}
               <div className="text-center text-[12px] text-slate-600 font-bold border-t border-slate-300 pt-1.5 flex justify-between">
                 <span>Page 1 of {numPages}</span>
-                <span>LihaTech - Employment Offer Letter</span>
+                <span>TechLiha - Employment Offer Letter</span>
               </div>
             </div>
           </div>
@@ -695,25 +695,25 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                     <strong className="text-black font-extrabold">3. Salary and Benefits:</strong> Your annual Cost to Company will be <strong className="text-black font-black">{formatRupees(annualCTC)}</strong>. The detailed salary structure is provided in Annexure I. Your salary will be subject to statutory deductions, including Professional Tax, Provident Fund, ESIC and Income Tax, wherever applicable.
                   </p>
                   <p>
-                    <strong className="text-black font-extrabold">4. Leave:</strong> You will be eligible for leave and holidays according to LihaTech’s leave policy and applicable law. All planned leave must be approved in advance by your reporting manager.
+                    <strong className="text-black font-extrabold">4. Leave:</strong> You will be eligible for leave and holidays according to TechLiha’s leave policy and applicable law. All planned leave must be approved in advance by your reporting manager.
                   </p>
                   <p>
-                    <strong className="text-black font-extrabold">5. Duties and Responsibilities:</strong> You will perform the duties related to your position and any other reasonable responsibilities assigned by the Company. You are expected to perform your duties honestly, professionally and in the best interests of LihaTech and its clients.
+                    <strong className="text-black font-extrabold">5. Duties and Responsibilities:</strong> You will perform the duties related to your position and any other reasonable responsibilities assigned by the Company. You are expected to perform your duties honestly, professionally and in the best interests of TechLiha and its clients.
                   </p>
                   <p>
                     <strong className="text-black font-extrabold">6. Place of Work:</strong> Your initial place of work will be <strong className="text-black font-black">{letter.location || ''}</strong>. Depending on business or project requirements, you may be assigned to another project, department, client location, remote working arrangement or office location.
                   </p>
                   <p>
-                    <strong className="text-black font-extrabold">7. Confidentiality:</strong> You must maintain confidentiality regarding all non-public information relating to LihaTech, its clients, students, employees and business partners. This includes source code, project documents, AI workflows, datasets, course material, client information, passwords, API keys, pricing and business plans. Confidential information must not be copied, shared, published or used for any unauthorised purpose during or after your employment.
+                    <strong className="text-black font-extrabold">7. Confidentiality:</strong> You must maintain confidentiality regarding all non-public information relating to TechLiha, its clients, students, employees and business partners. This includes source code, project documents, AI workflows, datasets, course material, client information, passwords, API keys, pricing and business plans. Confidential information must not be copied, shared, published or used for any unauthorised purpose during or after your employment.
                   </p>
                   <p>
-                    <strong className="text-black font-extrabold">8. Intellectual Property:</strong> All software, source code, designs, documents, training material, presentations, AI agents, prompts, workflows, datasets and other work created by you during your employment for LihaTech or its clients will belong to LihaTech or the concerned client, as applicable.
+                    <strong className="text-black font-extrabold">8. Intellectual Property:</strong> All software, source code, designs, documents, training material, presentations, AI agents, prompts, workflows, datasets and other work created by you during your employment for TechLiha or its clients will belong to TechLiha or the concerned client, as applicable.
                   </p>
                   <p>
-                    <strong className="text-black font-extrabold">9. Outside Employment:</strong> You must not undertake any employment, freelancing, consultancy, training assignment or business activity that conflicts with your duties at LihaTech without prior written approval.
+                    <strong className="text-black font-extrabold">9. Outside Employment:</strong> You must not undertake any employment, freelancing, consultancy, training assignment or business activity that conflicts with your duties at TechLiha without prior written approval.
                   </p>
                   <p>
-                    <strong className="text-black font-extrabold">10. Company Property:</strong> All laptops, documents, identity cards, accounts, software access, credentials and other property provided by LihaTech or its clients must be used only for official work. All Company and client property must be returned at the time of resignation, termination or whenever requested.
+                    <strong className="text-black font-extrabold">10. Company Property:</strong> All laptops, documents, identity cards, accounts, software access, credentials and other property provided by TechLiha or its clients must be used only for official work. All Company and client property must be returned at the time of resignation, termination or whenever requested.
                   </p>
                   <p>
                     <strong className="text-black font-extrabold">11. Professional Conduct:</strong> You are expected to maintain professional behaviour and comply with the Company’s policies relating to attendance, workplace conduct, information security, prevention of harassment and client interaction.
@@ -727,7 +727,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
               {/* Page Footer */}
               <div className="text-center text-[12px] text-slate-600 font-bold border-t border-slate-300 pt-1 flex justify-between">
                 <span>Page 2 of {numPages}</span>
-                <span>LihaTech - Employment Offer Letter</span>
+                <span>TechLiha - Employment Offer Letter</span>
               </div>
             </div>
           </div>
@@ -766,7 +766,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                     <strong className="text-black font-extrabold">14. Resignation and Handover:</strong> At the time of resignation or termination, you must complete the required notice period, project handover, knowledge transfer, return of assets and clearance formalities. Final settlement and employment documents will be processed after completion of the exit formalities.
                   </p>
                   <p>
-                    <strong className="text-black font-extrabold">15. Company Policies:</strong> You will be governed by LihaTech’s rules, regulations and policies as amended from time to time. Any major change relating to your designation, fixed salary or employment type will be communicated to you in writing.
+                    <strong className="text-black font-extrabold">15. Company Policies:</strong> You will be governed by TechLiha’s rules, regulations and policies as amended from time to time. Any major change relating to your designation, fixed salary or employment type will be communicated to you in writing.
                   </p>
                   <p>
                     <strong className="text-black font-extrabold">16. Governing Law:</strong> Your employment will be governed by the applicable laws of India. Subject to the jurisdiction of the appropriate labour authorities and tribunals, courts at <strong className="text-black font-black">Kolhapur, Maharashtra</strong> will have jurisdiction over matters arising from your employment.
@@ -895,7 +895,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
               {/* Page Footer */}
               <div className="text-center text-[12px] text-slate-600 font-bold border-t border-slate-300 pt-1 flex justify-between">
                 <span>Page 3 of {numPages}</span>
-                <span>LihaTech - Employment Offer Letter</span>
+                <span>TechLiha - Employment Offer Letter</span>
               </div>
             </div>
           </div>
@@ -1330,7 +1330,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                 {settings.logoUrl ? (
                   <img 
                     src={settings.logoUrl} 
-                    alt="LihaTech Logo" 
+                    alt="TechLiha Logo"
                     className="h-24 w-auto object-contain"
                     referrerPolicy="no-referrer"
                   />

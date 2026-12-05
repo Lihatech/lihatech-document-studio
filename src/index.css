@@ -36,7 +36,7 @@ body {
   color: var(--liha-ink);
 }
 
-/* LihaTech brand system for the Document Studio UI. Certificate artwork keeps
+/* TechLiha brand system for the Document Studio UI. Certificate artwork keeps
    its own document-specific colors and inline styles. */
 #app-shell,
 #login-shell {

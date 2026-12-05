@@ -54,7 +54,7 @@ def _token(client: httpx.Client) -> str:
             _cached_token = (token, time.monotonic() + max(0, expires_in - 60), client_id, refresh_token)
             return token
         except (httpx.HTTPError, KeyError, ValueError, TypeError) as error:
-            raise CalendarError("Could not authorize the LihaTech calendar.") from error
+            raise CalendarError("Could not authorize the TechLiha calendar.") from error
 
 
 def _url(event_id: str = "") -> str:
@@ -78,10 +78,10 @@ def busy_periods(starts_at: str, ends_at: str) -> list[tuple[str, str]]:
             response.raise_for_status()
             calendar = response.json()["calendars"][os.environ["GOOGLE_CALENDAR_ID"]]
             if calendar.get("errors"):
-                raise CalendarError("Could not read the LihaTech calendar availability.")
+                raise CalendarError("Could not read the TechLiha calendar availability.")
             return [(item["start"], item["end"]) for item in calendar["busy"]]
         except (httpx.HTTPError, KeyError, ValueError) as error:
-            raise CalendarError("Could not read the LihaTech calendar availability.") from error
+            raise CalendarError("Could not read the TechLiha calendar availability.") from error
 
 
 def calendar_events(starts_at: str, ends_at: str) -> list[dict]:
@@ -131,8 +131,8 @@ def create_interview(booking_id: str, student_name: str, student_email: str,
         ))
         event = {
             "id": event_id,
-            "summary": f"LihaTech mock interview - {student_name}",
-            "description": "One-to-one mock interview arranged through LihaTech Learn."
+            "summary": f"TechLiha mock interview - {student_name}",
+            "description": "One-to-one mock interview arranged through TechLiha Learn."
                 + ("\n\nTopics prepared by the student:\n" + escape(prepared_topics) if prepared_topics else ""),
             "start": {"dateTime": starts_at}, "end": {"dateTime": ends_at},
             "attendees": [{"email": email} for email in attendee_emails],

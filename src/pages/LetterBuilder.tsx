@@ -52,7 +52,7 @@ export default function LetterBuilder({
   const [department, setDepartment] = useState('');
   const [startDate, setStartDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState('');
-  const [companyName, setCompanyName] = useState(settings.name || 'LihaTech Solutions Private Limited');
+  const [companyName, setCompanyName] = useState(settings.name || 'TechLiha Solutions Private Limited');
   const [issueDate, setIssueDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [authorizedSignatory, setAuthorizedSignatory] = useState(settings.directorName);
   

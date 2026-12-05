@@ -2,9 +2,9 @@
 <img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
 </div>
 
-# LihaTech LMS Admin + Document Studio
+# TechLiha LMS Admin + Document Studio
 
-The Document Studio is now the admin shell for LihaTech Learn. The root route is the LMS admin overview; the existing invoice, certificate, letter, and payslip tools are available under the Document Studio module.
+The Document Studio is now the admin shell for TechLiha Learn. The root route is the LMS admin overview; the existing invoice, certificate, letter, and payslip tools are available under the Document Studio module.
 
 View your app in AI Studio: https://ai.studio/apps/d429c553-12a3-4e9c-9f68-2f6eae0c9cf4
 
@@ -94,7 +94,7 @@ Provision the first owner once by copying their Firebase UID from Firebase Conso
 
 ```sql
 insert into public.admin_profiles (firebase_uid, email, full_name, role)
-values ('FIREBASE_UID', 'admin@lihatech.com', 'Admin Name', 'owner');
+values ('FIREBASE_UID', 'admin@techliha.com', 'Admin Name', 'owner');
 ```
 
 Only the first owner needs manual SQL setup. Additional instructors/admins are added from the Team page. The admin profile and RLS policies restrict database access to active Firebase UIDs. Generated certificates remain on-demand PDFs; the database stores their metadata rather than PDF blobs.

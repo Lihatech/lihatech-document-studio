@@ -127,7 +127,7 @@ export default function Navbar({ path, navigate, settings, userEmail, darkMode, 
 
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:px-6 lg:ml-64 lg:px-8">
       <button onClick={() => setMobileOpen(true)} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden" aria-label="Open navigation"><Menu size={20} /></button>
-      <div className="min-w-0"><p className="truncate text-sm font-extrabold text-slate-950 dark:text-white">{currentTitle}</p><p className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:block">LihaTech learning operations</p></div>
+      <div className="min-w-0"><p className="truncate text-sm font-extrabold text-slate-950 dark:text-white">{currentTitle}</p><p className="hidden text-[11px] text-slate-500 dark:text-slate-400 sm:block">TechLiha learning operations</p></div>
       <div className="ml-auto hidden items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 sm:flex"><ShieldCheck size={15} />Secure admin session</div>
       <NotificationBell navigate={navigate}/>
     </header>

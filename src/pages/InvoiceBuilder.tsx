@@ -123,7 +123,7 @@ export default function InvoiceBuilder({
   const [discount, setDiscount] = useState<number>(0);
   const [amountPaid, setAmountPaid] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState('UPI / Bank Transfer');
-  const [notes, setNotes] = useState('Thank you for choosing LihaTech Solutions!');
+  const [notes, setNotes] = useState('Thank you for choosing TechLiha Solutions!');
 
   // Service Rows State
   const [items, setItems] = useState<InvoiceItem[]>([
@@ -1141,7 +1141,7 @@ export default function InvoiceBuilder({
                     type="text"
                     value={newClientCompany}
                     onChange={(e) => setNewClientCompany(e.target.value)}
-                    placeholder="e.g. LihaTech Solutions"
+                    placeholder="e.g. TechLiha Solutions"
                     className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-4 py-2.5 text-xs outline-none text-gray-900 dark:text-white"
                   />
                 </div>
@@ -1164,7 +1164,7 @@ export default function InvoiceBuilder({
                     type="email"
                     value={newClientEmail}
                     onChange={(e) => setNewClientEmail(e.target.value)}
-                    placeholder="e.g. client@lihatech.com"
+                    placeholder="e.g. client@techliha.com"
                     className="block w-full rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-950 px-4 py-2.5 text-xs outline-none text-gray-900 dark:text-white"
                   />
                 </div>

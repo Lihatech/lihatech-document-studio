@@ -16,12 +16,12 @@ export default function ConnectionNotice({ offline, checking, onRetry }: {
     <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-sky-50 text-[#07547e]">
       <WifiOff size={28} aria-hidden="true" />
     </div>
-    <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#07547e]">LihaTech learning portal</p>
+    <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#07547e]">TechLiha learning portal</p>
     <h1 id="connection-heading" className="text-xl font-bold">{offline ? 'No network connection' : checking ? 'Reconnecting…' : 'Unable to connect'}</h1>
     <p id="connection-description" className="mt-3 text-sm leading-6 text-slate-600" role="status">
       {offline ? 'You’re offline. Check your Wi-Fi or mobile data. We’ll reconnect automatically when your network returns.'
         : checking ? 'Checking your connection and restoring access. Please wait.'
-        : 'We couldn’t reach LihaTech. Check your internet connection and try again.'}
+        : 'We couldn’t reach TechLiha. Check your internet connection and try again.'}
     </p>
     <button type="button" onClick={onRetry} disabled={checking && !offline}
       className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#078edb] px-4 text-sm font-bold text-white transition hover:bg-[#07547e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-wait disabled:opacity-60">

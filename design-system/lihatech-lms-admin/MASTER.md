@@ -6,7 +6,7 @@
 
 ---
 
-**Project:** LihaTech LMS Admin
+**Project:** TechLiha LMS Admin
 **Generated:** 2026-10-07 12:14:59
 **Category:** LMS (Learning Management System)
 **Design Dials:** Variance 4/10 (Balanced / Modern) | Motion 3/10 (Subtle) | Density 8/10 (Dense / Dashboard)

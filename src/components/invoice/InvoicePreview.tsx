@@ -142,7 +142,7 @@ export default function InvoicePreview({ invoice, settings, onClose, showActions
         pdf.addImage(imgData, 'PNG', 0, posY, imgWidth, pageHeight * pageCount, undefined, 'FAST');
       }
       
-      const fileName = `LihaTech_Invoice_${invoice.invoiceNumber}_${invoice.clientName.replace(/\s+/g, '_')}.pdf`;
+      const fileName = `TechLiha_Invoice_${invoice.invoiceNumber}_${invoice.clientName.replace(/\s+/g, '_')}.pdf`;
       const pdfBlob = pdf.output('blob');
       saveAs(pdfBlob, fileName);
     } catch (err) {

@@ -161,7 +161,7 @@ export default function PayslipPreview({ payslip, settings, onClose, showActions
         heightLeft -= pageHeight;
       }
       
-      const fileName = `LihaTech_Payslip_${payslip.employeeId}_${payslip.employeeName.replace(/\s+/g, '_')}_${payslip.monthAndYear.replace(/\s+/g, '_')}.pdf`;
+      const fileName = `TechLiha_Payslip_${payslip.employeeId}_${payslip.employeeName.replace(/\s+/g, '_')}_${payslip.monthAndYear.replace(/\s+/g, '_')}.pdf`;
       const pdfBlob = pdf.output('blob');
       saveAs(pdfBlob, fileName);
     } catch (err) {
@@ -195,7 +195,7 @@ export default function PayslipPreview({ payslip, settings, onClose, showActions
                 {settings.logoUrl ? (
                   <img 
                     src={settings.logoUrl} 
-                    alt="LihaTech Logo" 
+                    alt="TechLiha Logo"
                     className="h-20 w-auto object-contain"
                     referrerPolicy="no-referrer"
                   />

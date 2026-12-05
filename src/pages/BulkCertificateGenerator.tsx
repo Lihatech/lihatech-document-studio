@@ -218,7 +218,7 @@ export default function BulkCertificateGenerator({
     const worksheet = XLSX.utils.json_to_sheet(sampleData, { header: headers });
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Students');
-    XLSX.writeFile(workbook, 'LihaTech_Bulk_Template.xlsx');
+    XLSX.writeFile(workbook, 'TechLiha_Bulk_Template.xlsx');
   };
 
   // File drag & drop handlers
@@ -455,7 +455,7 @@ export default function BulkCertificateGenerator({
   const downloadCombinedBundle = () => {
     if (combinedPdf) {
       const blob = combinedPdf.output('blob');
-      downloadBlob(blob, `LihaTech_Bulk_Compile_${Date.now()}.pdf`);
+      downloadBlob(blob, `TechLiha_Bulk_Compile_${Date.now()}.pdf`);
     }
   };
 

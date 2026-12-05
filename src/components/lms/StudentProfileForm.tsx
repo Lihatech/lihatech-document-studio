@@ -15,7 +15,7 @@ export default function StudentProfileForm({ student, firstLogin, busy, onSave, 
   }
 
   return <form className="panel student-profile-form" onSubmit={submit}>
-    <div className="student-profile-form-head"><span>{firstLogin ? 'FIRST SIGN-IN' : 'MY DETAILS'}</span><h2>{firstLogin ? 'Tell us a little about you' : 'Edit your profile'}</h2><p>Enter your name to complete your profile. Everything else is optional; share only what you are comfortable sharing. LihaTech admins can see these details to support you.</p></div>
+    <div className="student-profile-form-head"><span>{firstLogin ? 'FIRST SIGN-IN' : 'MY DETAILS'}</span><h2>{firstLogin ? 'Tell us a little about you' : 'Edit your profile'}</h2><p>Enter your name to complete your profile. Everything else is optional; share only what you are comfortable sharing. TechLiha admins can see these details to support you.</p></div>
     <StudentProfileFields values={values} change={change}/>
     <div className="student-profile-form-actions"><button className="primary-button" disabled={busy} type="submit">{busy ? 'Saving…' : firstLogin ? 'Save and continue' : 'Save changes'}</button>{onCancel && <button className="outline-button" disabled={busy} type="button" onClick={onCancel}>Cancel</button>}</div>
   </form>;

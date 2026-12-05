@@ -52,7 +52,7 @@ except ValueError:
     firebase_admin.initialize_app(credential, options={"projectId": firebase_project_id})
 
 supabase: Client = create_client(supabase_url, supabase_secret_key)
-app = FastAPI(title="LihaTech LMS Admin API", version="0.1.0")
+app = FastAPI(title="TechLiha LMS Admin API", version="0.1.0")
 bearer = HTTPBearer(auto_error=False)
 
 app.add_middleware(
@@ -155,8 +155,8 @@ def create_staff_invitation(
         raise HTTPException(status_code=403, detail="Only admin invitations are supported.")
 
     email = str(body.email).strip().lower()
-    if not email.endswith("@lihatech.com"):
-        raise HTTPException(status_code=422, detail="Admins must use a LihaTech email.")
+    if not email.endswith("@techliha.com"):
+        raise HTTPException(status_code=422, detail="Admins must use a TechLiha email.")
     existing = (
         supabase.table("admin_profiles")
         .select("firebase_uid")
@@ -568,7 +568,7 @@ def admin_mock_events(month: str, _admin: Annotated[dict, Depends(require_manage
     except ValueError:
         raise HTTPException(status_code=400, detail="Choose a valid calendar month.") from None
     if not mock_calendar.configured():
-        raise HTTPException(status_code=503, detail="Connect the LihaTech Google Calendar to view events.")
+        raise HTTPException(status_code=503, detail="Connect the TechLiha Google Calendar to view events.")
     end = start + timedelta(days=monthrange(year, number)[1])
     try:
         events = mock_calendar.calendar_events(start.isoformat(), end.isoformat())
@@ -627,7 +627,7 @@ def update_mock_duration(booking_id: UUID, body: MockDurationInput,
 def approve_mock(booking_id: UUID, _admin: Annotated[dict, Depends(require_manager)],
                  body: MockGuestListInput | None = None) -> dict:
     if not mock_calendar.configured():
-        raise HTTPException(status_code=503, detail="Connect the LihaTech Google Calendar before approving requests.")
+        raise HTTPException(status_code=503, detail="Connect the TechLiha Google Calendar before approving requests.")
     rows = (supabase.table("mock_interview_bookings").select("id,slot_id,student_id,status,prepared_topics,updated_at")
             .eq("id", str(booking_id)).limit(1).execute().data)
     if not rows or rows[0]["status"] not in ("requested", "approving"):
@@ -717,7 +717,7 @@ def _reschedule_booking(booking_id: UUID, admin: dict,
     proposed_minutes = int((datetime.fromisoformat(proposed_end.replace("Z", "+00:00")) - datetime.fromisoformat(proposed_start.replace("Z", "+00:00"))).total_seconds() / 60)
     _validate_mock_time(datetime.fromisoformat(proposed_start.replace("Z", "+00:00")), booking, proposed_minutes)
     if not mock_calendar.configured():
-        raise HTTPException(status_code=503, detail="Connect the LihaTech Google Calendar before approving reschedules.")
+        raise HTTPException(status_code=503, detail="Connect the TechLiha Google Calendar before approving reschedules.")
     try:
         events = mock_calendar.calendar_events(proposed_start, proposed_end)
     except mock_calendar.CalendarError as error:

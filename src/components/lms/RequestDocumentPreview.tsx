@@ -22,7 +22,7 @@ export function DocumentPreviewDialog({content,onClose,downloadOnOpen=false}:{co
   const heading=useId();
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const settings=normalizeSettings(content.settings);
-  const filename=`LihaTech_${content.kind}_${content.document.candidateName}`.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.pdf';
+  const filename=`TechLiha_${content.kind}_${content.document.candidateName}`.replace(/[^\p{L}\p{N}_-]/gu,'_')+'.pdf';
   async function download() {
     if(content.draft) return;
     setBusy(true);setError('');
