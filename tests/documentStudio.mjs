@@ -56,6 +56,14 @@ loaded = await loadStudioData(empty);
 assert.equal(loaded.invoices.some(row => row.id === invoice.id), false);
 assert.ok(getReservedInvoiceNumbers().includes(invoice.invoiceNumber), 'Archived invoice numbers remain reserved for new invoices');
 assert.equal(globalThis.studioTestRows[0].data.clientName, 'Edited client', 'archiving retains the document payload');
+
+const intent = { id: 'intent-letter', letterType: 'Letter of Intent', candidateName: 'Intent Candidate', designation: 'Engineer', department: 'Engineering', startDate: '2027-01-05', issueDate: '2026-12-08', companyName: 'TechLiha', authorizedSignatory: 'Director', location: 'Remote', stipend: '450000 per annum', intentTerms: 'Subject to the final interview.', createdAt: '2026-12-08T00:00:00Z' };
+await saveStudioChanges(loaded, { letters: [intent] });
+loaded = await loadStudioData(empty);
+assert.deepEqual(loaded.letters, [intent], 'Intent fields survive shared persistence');
+await saveStudioChanges(loaded, { letters: [{ ...intent, intentTerms: 'Documents verified.' }] });
+loaded = await loadStudioData(empty);
+assert.equal(loaded.letters[0].intentTerms, 'Documents verified.', 'Intent conditions can be edited');
 globalThis.studioTestFailure = new Error('Offline');
 await assert.rejects(saveStudioChanges(loaded, { clients: [{ id: 'client-new', name: 'New client' }] }), /Offline/);
 assert.equal(globalThis.studioTestRows.some(row => row.kind === 'client'), false);

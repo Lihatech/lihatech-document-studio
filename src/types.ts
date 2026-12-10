@@ -114,6 +114,7 @@ export interface Invoice {
 }
 
 export interface Certificate {
+  employeeId?: string;
   studentId?: string;
   requestId?: string;
   id: string;
@@ -155,9 +156,11 @@ export interface RecentActivity {
   timestamp: string;
 }
 
-export type LetterType = 'Internship Offer' | 'Job Offer' | 'Experience Certificate' | 'Relieving Letter';
+export type LetterType = 'Internship Offer' | 'Job Offer' | 'Letter of Intent' | 'Experience Certificate' | 'Relieving Letter';
 
 export interface Letter {
+  employeeId?: string;
+  personnelType?: 'employee' | 'intern';
   studentId?: string;
   requestId?: string;
   id: string;
@@ -172,6 +175,12 @@ export interface Letter {
   issueDate: string;
   authorizedSignatory: string;
   letterType: LetterType;
+  includeStamp?: boolean;
+  intentTerms?: string;
+  intentGreetingName?: string;
+  intentAcceptanceDate?: string;
+  intentAcceptanceTime?: string;
+  intentSignatoryDesignation?: string;
   mode?: string; // Internship mode: Online, Offline, Hybrid
   reportingInstructions?: string; // Internship reporting details
   employmentType?: string; // Job Offer: Full-time, etc.
@@ -191,6 +200,9 @@ export interface Letter {
   workingHours?: string;
   noticePeriod?: string;
   customSalaryEnabled?: boolean;
+  salaryAutoBasic?: boolean;
+  salaryAutoHra?: boolean;
+  salaryAutoSpecial?: boolean;
   customBasicMonthly?: number;
   customHraMonthly?: number;
   customSpecialMonthly?: number;
@@ -203,6 +215,7 @@ export interface Letter {
 }
 
 export interface Payslip {
+  referenceNo?: string;
   id: string;
   employeeName: string;
   employeeId: string;

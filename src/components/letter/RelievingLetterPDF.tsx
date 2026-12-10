@@ -1,3 +1,4 @@
+import { getLetterReference } from '../../utils/letterReference';
 import React from 'react';
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { Letter, CompanySettings } from '../../types';
@@ -107,7 +108,7 @@ interface RelievingLetterPDFProps {
 }
 
 export default function RelievingLetterPDF({ letter, settings }: RelievingLetterPDFProps) {
-  const referenceId = letter.referenceNo || `LT/HR/${new Date(letter.startDate || letter.issueDate || Date.now()).getFullYear()}/${letter.id.slice(-4).toUpperCase()}`;
+  const referenceId = getLetterReference(letter);
   
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -179,8 +180,8 @@ export default function RelievingLetterPDF({ letter, settings }: RelievingLetter
           <View style={{ marginBottom: 20, lineHeight: 1.5 }}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', marginBottom: 2 }}>{getPrefixedName(letter.candidateName)}</Text>
             <Text style={{ fontSize: 10, color: '#334155' }}>
-              <Text>Emp ID: </Text>
-              <Text style={{ color: '#000000', fontWeight: 'bold' }}>{referenceId}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
+              <Text>Reference: </Text>
+              <Text style={{ color: '#000000', fontWeight: 'bold' }}>{referenceId}{letter.employeeId ? '\nEmployee ID: ' + letter.employeeId : ''}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
             </Text>
             <Text style={{ fontSize: 10, color: '#334155' }}>
               <Text>Designation: </Text>

@@ -1,22 +1,16 @@
-import ListFilters from '../components/lms/ListFilters';
-import React, { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  Plus, 
-  Eye, 
-  Edit3, 
-  Trash2, 
-  Mail,
-  X,
-  FileText,
-  Calendar,
-  Briefcase,
-  Building
-} from 'lucide-react';
+import JSZip from 'jszip';
+import { pdf } from '@react-pdf/renderer';
+import { saveAs } from 'file-saver';
+import { Plus, Eye, Edit3, Trash2, Mail, FileSpreadsheet, ArrowLeft, ArrowRight, Download } from 'lucide-react';
 import { Letter, CompanySettings } from '../types';
+import { LETTER_TYPES } from '../utils/letterTypes';
 import LetterPreview from '../components/letter/LetterPreview';
+import OfferLetterPDF from '../components/letter/OfferLetterPDF';
 
 interface OldLettersProps {
+  letterType?: Letter['letterType'];
   letters: Letter[];
   settings: CompanySettings;
   onEditLetter: (letter: Letter) => void;
@@ -25,6 +19,7 @@ interface OldLettersProps {
 }
 
 export default function OldLetters({
+  letterType,
   letters,
   settings,
   onEditLetter,
@@ -32,171 +27,67 @@ export default function OldLetters({
   navigate
 }: OldLettersProps) {
   const [search, setSearch] = useState('');
-  const [category,setCategory] = useState('all');
+
   const [selectedLetter, setSelectedLetter] = useState<Letter | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
 
-  // Filter letters based on search query
-  const filteredLetters = useMemo(() => {
-    return letters.filter(letter => {
-      if(category!=='all'&&letter.letterType!==category) return false;
-      const query = search.toLowerCase();
-      return (
-        letter.candidateName.toLowerCase().includes(query) ||
-        (letter.referenceNo || '').toLowerCase().includes(query) ||
-        letter.designation.toLowerCase().includes(query) ||
-        letter.department.toLowerCase().includes(query) ||
-        letter.letterType.toLowerCase().includes(query)
-      );
-    });
-  }, [letters, search, category]);
 
   const handleDelete = async (id: string) => {
-    if (!await onDeleteLetter(id)) return;
-    setConfirmDeleteId(null);
+    if (await onDeleteLetter(id)) setConfirmDeleteId(null);
   };
-
-  const getBadgeStyle = (type: string) => {
-    switch (type) {
-      case 'Internship Offer':
-        return 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-400 border border-indigo-200/40';
-      case 'Job Offer':
-        return 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/40';
-      case 'Relieving Letter':
-        return 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-400 border border-purple-200/40';
-      default:
-        return 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-500 border border-amber-200/40';
-    }
+  const query = search.trim().toLowerCase();
+  const category = LETTER_TYPES.find(item => item.type === letterType);
+  const history = letters.filter(letter => letter.letterType === letterType);
+  const matches = history.filter(letter => [letter.candidateName, letter.employeeId, letter.referenceNo, letter.designation, letter.department].some(value => value?.toLowerCase().includes(query)))
+    .sort((a, b) => (b.createdAt || b.issueDate).localeCompare(a.createdAt || a.issueDate));
+  const selected = matches.filter(letter => selectedIds.includes(letter.id));
+  const downloadSelected = async () => {
+    if (downloading || !selected.length) return;
+    setDownloading(true); setDownloadError('');
+    try {
+      const zip = new JSZip();
+      for (const letter of selected) {
+        const blob = await pdf(<OfferLetterPDF letter={letter} settings={settings}/>).toBlob();
+        const filename = `${letter.referenceNo || letter.id.slice(-8)}_${letter.candidateName}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+        zip.file(`${filename}.pdf`, blob);
+      }
+      saveAs(await zip.generateAsync({ type: 'blob' }), 'TechLiha_Letters_of_Intent.zip');
+    } catch (error) { setDownloadError(error instanceof Error ? error.message : 'Could not create the ZIP. Please retry.'); }
+    finally { setDownloading(false); }
   };
-
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return '';
-    const parts = dateStr.split('-');
-    if (parts.length === 3) {
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
-    return dateStr;
-  };
-
-  return (
-    <div className="space-y-6 animate-fade-in py-2" id="old-letters-dashboard">
-      
-      {/* Top Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-2">
-            <Mail className="h-6 w-6 text-indigo-500" />
-            <span>Saved letters</span>
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Search, preview, and print archived Internship Offer Letters, Job Offer Letters, Experience Certificates, and Relieving Letters.
-          </p>
-        </div>
-        <button
-          onClick={() => navigate('/letter/new')}
-          className="studio-button studio-button-primary text-sm"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Create letter</span>
-        </button>
+  return (<div className="space-y-6 py-2" id="old-letters-dashboard">
+    {!category ? <>
+      <div><h1 className="flex items-center gap-2 text-2xl font-bold"><Mail className="text-indigo-500"/>Letters</h1><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Choose a letter type to view its letters and create new ones.</p></div>
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {LETTER_TYPES.map(({type,slug,description}) => <button key={type} type="button" onClick={() => navigate(`/letter/old/${slug}`)} aria-label={`Open ${type}`} className="group flex min-h-48 flex-col items-start rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm transition hover:border-sky-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-sky-500">
+          <span className="mb-4 rounded-xl bg-sky-50 p-3 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"><Mail size={22}/></span>
+          <span className="text-lg font-bold">{type}</span>
+          <span className="mt-2 text-sm text-slate-600 dark:text-slate-300">{description}</span>
+          <span className="mt-5 flex w-full items-center justify-between gap-3 text-sm font-semibold text-sky-800 dark:text-sky-300"><span>{letters.filter(letter => letter.letterType === type).length} saved letters</span><ArrowRight size={18} aria-hidden="true"/></span>
+        </button>)}
       </div>
-
-      <ListFilters query={search} onQuery={setSearch} placeholder="Search name, reference or role" filters={[{label:'Letter type',value:category,onChange:setCategory,options:[{value:'all',label:'All letter types'},...[...new Set(letters.map(row=>row.letterType))].sort().map(value=>({value,label:value}))]}]}/>
-
-      {/* Grid List View of Letters */}
-      {filteredLetters.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredLetters.map((letter) => (
-            <div 
-              key={letter.id}
-              className="relative overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between hover:shadow-md transition-shadow"
-            >
-              <div className="space-y-4">
-                <div className="flex justify-between items-start">
-                  <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${getBadgeStyle(letter.letterType)}`}>
-                    {letter.letterType}
-                  </span>
-                  <span className="text-xxs font-mono text-slate-400 dark:text-slate-500">
-                    ID: {letter.id.slice(-4).toUpperCase()}
-                  </span>
-                </div>
-
-                <div className="space-y-1.5 text-left">
-                  <h3 className="text-base font-extrabold text-gray-900 dark:text-white tracking-tight truncate">
-                    {letter.candidateName}
-                  </h3>
-                  
-                  <div className="space-y-1 text-xs text-slate-500 dark:text-slate-400">
-                    <div className="flex items-center space-x-1.5">
-                      <Briefcase className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{letter.designation}</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5">
-                      <Building className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      <span className="truncate">{letter.department}</span>
-                    </div>
-                    <div className="flex items-center space-x-1.5">
-                      <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                      <span>Issue Date: {formatDate(letter.issueDate)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons Row */}
-              <div className="mt-6 pt-4 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between">
-                <button
-                  onClick={() => setSelectedLetter(letter)}
-                  className="inline-flex items-center space-x-1 text-xxs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  <span>Preview</span>
-                </button>
-                
-                <div className="flex items-center space-x-2">
-                  <button
-                    onClick={() => onEditLetter(letter)}
-                    className="p-1.5 bg-gray-50 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/40 text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg cursor-pointer transition-colors border border-gray-100 dark:border-slate-700"
-                    title="Edit Record"
-                  >
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    onClick={() => setConfirmDeleteId(letter.id)}
-                    className="p-1.5 bg-gray-50 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg cursor-pointer transition-colors border border-gray-100 dark:border-slate-700"
-                    title="Delete Record"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-gray-200 dark:border-slate-800 max-w-xl mx-auto space-y-4">
-          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-full w-fit mx-auto text-slate-400">
-            <Mail className="h-8 w-8" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-base font-extrabold text-gray-900 dark:text-white">No Corporate Letters Found</h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              {search ? 'No results matched your search query. Try clearing filters or refining terms.' : 'Draft Internship offers, job packages, and experience certificates using standard letterheads.'}
-            </p>
-          </div>
-          {!search && (
-            <button
-              onClick={() => navigate('/letter/new')}
-              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl cursor-pointer shadow-xs transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Draft First Letter</span>
-            </button>
-          )}
-        </div>
-      )}
-
+    </> : <>
+      <button type="button" onClick={() => navigate('/letter/old')} className="studio-button studio-button-secondary text-sm"><ArrowLeft size={16}/>All letter types</button>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div><h1 className="text-2xl font-bold">{category.type}</h1><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{history.length} saved letters · {category.description}</p></div>
+        <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate(`/letter/new/${category.slug}`)} className="studio-button studio-button-primary"><Plus size={16}/>Create letter</button><button type="button" onClick={() => navigate(`/letter/bulk/${category.slug}`)} className="studio-button studio-button-secondary"><FileSpreadsheet size={16}/>Bulk generation</button></div>
+      </div>
+      {letterType === 'Letter of Intent' && history.length > 0 && <div className="flex flex-wrap items-center gap-3"><button type="button" onClick={() => setSelectedIds(selectedIds.length === matches.length ? [] : matches.map(letter => letter.id))} className="studio-button studio-button-secondary">{matches.length > 0 && selected.length === matches.length ? 'Clear selection' : 'Select all'}</button><button type="button" disabled={!selected.length || downloading} onClick={() => void downloadSelected()} className="studio-button studio-button-primary"><Download size={16}/>{downloading ? 'Creating ZIP…' : `Download selected (${selected.length}) as ZIP`}</button>{downloadError && <p role="alert" className="text-sm text-rose-600">{downloadError}</p>}</div>}
+      <label className="block text-sm font-semibold">Search letter history<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, employee ID, reference or role" className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-slate-900"/></label>
+      <section aria-label={`${category.type} history`}>
+        {matches.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{matches.map(letter => <article key={letter.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          {letterType === 'Letter of Intent' && <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedIds.includes(letter.id)} onChange={event => setSelectedIds(ids => event.target.checked ? [...ids, letter.id] : ids.filter(id => id !== letter.id))}/><span>Select for ZIP</span></label>}
+          <h2 className="break-words text-base font-bold">{letter.candidateName}</h2>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{letter.designation} · {letter.department}</p>
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Issued {letter.issueDate}</p>
+          <p className="mt-2 break-all text-xs text-slate-500 dark:text-slate-400">{[letter.employeeId,letter.referenceNo].filter(Boolean).join(' · ')}</p>
+          <div className="mt-auto flex flex-wrap gap-2 pt-5"><button type="button" onClick={() => setSelectedLetter(letter)} className="studio-button studio-button-secondary text-xs"><Eye size={14}/>Preview</button><button type="button" aria-label={`Edit ${letter.candidateName}`} onClick={() => onEditLetter(letter)} className="studio-button studio-button-secondary"><Edit3 size={14}/></button><button type="button" aria-label={`Delete ${letter.candidateName}`} onClick={() => setConfirmDeleteId(letter.id)} className="studio-button studio-button-secondary text-rose-600"><Trash2 size={14}/></button></div>
+        </article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900"><Mail className="mx-auto mb-3 text-slate-400"/><h2 className="font-semibold">{query ? 'No matching letters' : 'No letters created yet'}</h2><p className="mt-2 text-sm text-slate-500">{query ? 'Try another name, employee ID or reference.' : 'Use Create letter or Bulk generation above to get started.'}</p></div>}
+      </section>
+    </>}
       {/* PORTAL: Overlay Detailed Document Preview Modal */}
       {selectedLetter && createPortal(
         <div 

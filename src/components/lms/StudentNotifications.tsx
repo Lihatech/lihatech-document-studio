@@ -26,9 +26,22 @@ export function NotificationProvider({role,children}:{role:'admin'|'student';chi
     finally{if(alive.current&&request===sequence.current)setLoading(false);}
   }
   async function read(id?:string,category?:Category){
+    // Clear the badge immediately while persisting the read state on the server.
+    sequence.current++;
+    const readAt=new Date().toISOString();
+    setFeed(current=>{
+      const counts={...current.counts};
+      if(!id){
+        for(const key of ['materials','documents','mocks'] as const)if(!category||key===category)counts[key]=0;
+      }else{
+        const item=current.items.find(row=>row.id===id);
+        if(item&&!item.read_at&&!item.resolved_at)counts[item.category]=Math.max(0,(counts[item.category]??0)-1);
+      }
+      return {counts,items:current.items.map(row=>(!id||row.id===id)&&(!category||row.category===category)?{...row,read_at:row.read_at||readAt}:row)};
+    });
     setReading(true);
     try{await rpc('lms_read_notifications',{p_id:id??null,p_category:category??null});await refresh();}
-    catch{if(alive.current)setError('Could not mark updates as read. Please retry.');}
+    catch{await refresh();if(alive.current)setError('Could not mark updates as read. Please retry.');}
     finally{if(alive.current)setReading(false);}
   }
   async function clear(id?:string,readOnly=false){
@@ -56,7 +69,7 @@ export default function StudentNotifications({navigate}:{navigate:(path:string)=
   const total:number=(['materials','documents','mocks'] as const).reduce((sum,category)=>sum+(feed.counts[category]??0),0);
   useEffect(()=>{const outside=(event:MouseEvent)=>{if(details.current?.open&&!details.current.contains(event.target as Node))details.current.open=false;};document.addEventListener('click',outside);return()=>document.removeEventListener('click',outside);},[]);
   const go=(notification:Notification)=>{void read(notification.id);if(details.current)details.current.open=false;navigate(role==='admin'?{materials:'/materials',documents:'/document-requests',mocks:'/mock-interviews'}[notification.category]:{materials:'/student/learning',documents:'/student/documents',mocks:'/student/mocks'}[notification.category]);window.dispatchEvent(new CustomEvent('lihatech-notification-open',{detail:notification.category}));};
-  return <details className="portal-notifications" ref={details} onToggle={event=>{if(event.currentTarget.open)void refresh();}} onKeyDown={event=>{if(event.key==='Escape'&&details.current?.open){details.current.open=false;details.current.querySelector('summary')?.focus();}}}>
+  return <details className="portal-notifications" ref={details} onToggle={event=>{if(event.currentTarget.open)void read();}} onKeyDown={event=>{if(event.key==='Escape'&&details.current?.open){details.current.open=false;details.current.querySelector('summary')?.focus();}}}>
     <summary aria-label={`Notifications${total?`, ${total} unread`:''}`} title="Notifications"><Bell size={20}/>{total>0&&<span className="portal-notification-badge" aria-hidden="true">{total>99?'99+':total}</span>}</summary>
     <section className="portal-notifications-panel" aria-label="Notification updates">
       <div className="portal-notifications-heading"><h2>Notifications</h2><button type="button" disabled={!total||reading} onClick={()=>void read()}>{reading?'Saving…':'Mark all read'}</button></div>

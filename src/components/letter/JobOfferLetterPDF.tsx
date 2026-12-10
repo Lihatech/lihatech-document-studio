@@ -1,4 +1,5 @@
-import { parseAnnualCompensation } from '../../utils/compensation';
+import { getLetterReference } from '../../utils/letterReference';
+import { getOfferSalaryBreakdown } from '../../utils/compensation';
 import React from 'react';
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { Letter, CompanySettings } from '../../types';
@@ -298,6 +299,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   signatureImageContainer: {
+    position: 'relative',
+    width: 170,
     height: 38,
     justifyContent: 'center',
     alignItems: 'center',
@@ -381,7 +384,7 @@ interface JobOfferLetterPDFProps {
 }
 
 export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPDFProps) {
-  const referenceId = letter.referenceNo || `LT/HR/${new Date(letter.startDate || letter.issueDate || Date.now()).getFullYear()}/${letter.id.slice(-4).toUpperCase()}`;
+  const referenceId = getLetterReference(letter);
   
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -460,7 +463,7 @@ export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPD
   const HeaderSubPage = () => (
     <View style={styles.simplifiedHeader}>
       <Text style={styles.simplifiedHeaderLeft}>{settings.name}</Text>
-      <Text style={styles.simplifiedHeaderRight}>Ref: {referenceId}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
+      <Text style={styles.simplifiedHeaderRight}>Ref: {referenceId}{letter.employeeId ? '\nEmployee ID: ' + letter.employeeId : ''}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
     </View>
   );
 
@@ -472,37 +475,7 @@ export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPD
     </View>
   );
 
-  const annualCTC = parseAnnualCompensation(letter.stipend || '');
-  const monthlyCTC = Math.round(annualCTC / 12);
-  
-  let employerPF = annualCTC >= 250000 ? 1800 : 0;
-  let employerESIC = (monthlyCTC <= 21000) ? Math.round(monthlyCTC * 0.0325) : 0;
-  let gratuityProvision = Math.round((monthlyCTC - employerPF) * 0.0481);
-  let grossFixedEarnings = monthlyCTC - employerPF - employerESIC - gratuityProvision;
-  
-  let basicPay = Math.round(grossFixedEarnings * 0.50);
-  let hra = Math.round(basicPay * 0.40);
-  let specialAllowance = grossFixedEarnings - basicPay - hra;
-  let otherAllowance = 0;
-
-  if (letter.customSalaryEnabled) {
-    hra = (letter.customHraMonthly !== undefined && !isNaN(Number(letter.customHraMonthly))) ? Number(letter.customHraMonthly) : 0;
-    specialAllowance = (letter.customSpecialMonthly !== undefined && !isNaN(Number(letter.customSpecialMonthly))) ? Number(letter.customSpecialMonthly) : 0;
-    otherAllowance = (letter.customOtherMonthly !== undefined && !isNaN(Number(letter.customOtherMonthly))) ? Number(letter.customOtherMonthly) : 0;
-    employerPF = (letter.customEmployerPFMonthly !== undefined && !isNaN(Number(letter.customEmployerPFMonthly))) ? Number(letter.customEmployerPFMonthly) : 0;
-    employerESIC = (letter.customEmployerESICMonthly !== undefined && !isNaN(Number(letter.customEmployerESICMonthly))) ? Number(letter.customEmployerESICMonthly) : 0;
-    gratuityProvision = (letter.customOtherBenefitsMonthly !== undefined && !isNaN(Number(letter.customOtherBenefitsMonthly))) ? Number(letter.customOtherBenefitsMonthly) : 0;
-    
-    basicPay = Math.max(0, monthlyCTC - (hra + specialAllowance + otherAllowance + employerPF + employerESIC + gratuityProvision));
-    grossFixedEarnings = basicPay + hra + specialAllowance + otherAllowance;
-  }
-
-  const calcMonthlyCTC = letter.customSalaryEnabled 
-    ? (grossFixedEarnings + employerPF + employerESIC + gratuityProvision)
-    : monthlyCTC;
-  const calcAnnualCTC = letter.customSalaryEnabled
-    ? (calcMonthlyCTC * 12)
-    : annualCTC;
+  const { annualCTC, monthlyCTC, employerPF, employerESIC, gratuityProvision, basicPay, hra, specialAllowance, otherAllowance, grossFixedEarnings, calcMonthlyCTC, calcAnnualCTC } = getOfferSalaryBreakdown(letter);
 
   const candidateAddressLines = letter.collegeName && letter.collegeName.trim()
     ? letter.collegeName.split('\n').map(s => s.trim()).filter(Boolean)
@@ -519,7 +492,7 @@ export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPD
           <View style={styles.metaSection}>
             <Text>
               <Text style={styles.metaLabel}>Ref No: </Text>
-              <Text style={styles.metaValue}>{referenceId}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
+              <Text style={styles.metaValue}>{referenceId}{letter.employeeId ? '\nEmployee ID: ' + letter.employeeId : ''}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
             </Text>
             <Text>
               <Text style={styles.metaLabel}>Date: </Text>
@@ -768,6 +741,7 @@ export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPD
               <Text style={styles.authorizedSignatoryLabel}>For {settings.name}</Text>
               
               <View style={styles.signatureImageContainer}>
+                {settings.stampUrl && <Image src={settings.stampUrl} style={{ position: 'absolute', left: 115, top: 0, width: 38, height: 38, objectFit: 'contain', opacity: 0.85 }} />}
                 {settings.signatureUrl ? (
                   <Image src={settings.signatureUrl} style={styles.signatureImage} />
                 ) : null}
@@ -889,6 +863,7 @@ export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPD
               <Text style={styles.authorizedSignatoryLabel}>For {settings.name}</Text>
               
               <View style={styles.signatureImageContainer}>
+                {settings.stampUrl && <Image src={settings.stampUrl} style={{ position: 'absolute', left: 115, top: 0, width: 38, height: 38, objectFit: 'contain', opacity: 0.85 }} />}
                 {settings.signatureUrl ? (
                   <Image src={settings.signatureUrl} style={styles.signatureImage} />
                 ) : null}

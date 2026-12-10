@@ -21,8 +21,11 @@ import {
 } from '../utils/certificateUtils';
 import CertificatePreview, { CertificateLayoutControls } from '../components/certificate/CertificatePreview';
 import type { DocumentRequest } from '../lib/documentRequests';
+import EmployeeProfileSelect from '../components/EmployeeProfileSelect';
+import type { EmployeeProfile } from '../lib/documentStudio';
 
 interface CertificateBuilderProps {
+  employees?: EmployeeProfile[];
   onBack: () => void;
   courses: Course[];
   existingCertificates: Certificate[];
@@ -37,6 +40,7 @@ interface CertificateBuilderProps {
 }
 
 export default function CertificateBuilder({
+  employees = [],
   onBack,
   courses,
   existingCertificates,
@@ -56,6 +60,7 @@ export default function CertificateBuilder({
   // Form Fields State
   const [certificateId, setCertificateId] = useState('');
   const [candidateName, setCandidateName] = useState('');
+  const [employeeId, setEmployeeId] = useState(editingCertificate?.employeeId || '');
   const [studentId,setStudentId]=useState('');
   const [certificateType, setCertificateType] = useState('Course Completion');
   const [presentationText, setPresentationText] = useState(DEFAULT_PRESENTATION_TEXT);
@@ -177,6 +182,7 @@ export default function CertificateBuilder({
     }
 
     const savedCert: Certificate = {
+      employeeId: employeeId || undefined,
       requestId: requestDraft?.id || editingCertificate?.requestId,
       studentId:studentId.trim()||undefined,
       id: editingCertificate ? editingCertificate.id : crypto.randomUUID(),
@@ -185,7 +191,7 @@ export default function CertificateBuilder({
       candidateEmail: editingCertificate?.candidateEmail || requestDraft?.student_email || '',
       candidatePhone: editingCertificate?.candidatePhone || requestDraft?.student_phone || '',
       collegeName: editingCertificate?.collegeName || requestDraft?.college_name || '',
-      department: editingCertificate?.department || requestDraft?.student_department || '',
+      department: employees.find(profile => profile.employeeId === employeeId)?.department || editingCertificate?.department || requestDraft?.student_department || '',
       enrollmentId: '',
       certificateType,
       presentationText: presentationText.trim() || DEFAULT_PRESENTATION_TEXT,
@@ -278,6 +284,15 @@ export default function CertificateBuilder({
             />
           </div>
 
+          {!requestDraft && <EmployeeProfileSelect employees={employees} value={employeeId} emptyLabel="No employee / intern profile" onSelect={profile => {
+            setEmployeeId(profile?.employeeId || '');
+            if (!profile) return;
+            setCandidateName(profile.employeeName); setStudentId(profile.studentId || '');
+            setStartDate(profile.dateOfJoining || ''); setEndDate(profile.endDate || '');
+            setProgramName(profile.designation);
+            const category = profile.personnelType === 'intern' ? 'Internship Completion' : 'Experience Certificate';
+            setCertificateType(category); setCompletionText(getDefaultCompletionText(category));
+          }} />}
           {/* Candidate Name */}
           <div>
             <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">Candidate Full Name *</label>
@@ -558,6 +573,7 @@ export default function CertificateBuilder({
               <div className="border border-gray-100 dark:border-slate-850 rounded-2xl p-3 bg-slate-50 dark:bg-slate-950/40">
                 <CertificatePreview 
                   certificate={{
+                    employeeId: employeeId || undefined,
                     studentId:studentId.trim()||undefined,
                     id: 'preview',
                     certificateId,

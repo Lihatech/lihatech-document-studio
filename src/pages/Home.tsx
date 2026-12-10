@@ -6,7 +6,7 @@ interface HomeProps { navigate: (path: string) => void; data: StudioData }
 const tools = [
   { collection: 'invoices', title: 'Invoices', detail: 'Create invoices, track payments, and manage billing records.', icon: FileText, base: '/invoice', action: 'Create invoice', tone: 'bg-teal-50 text-teal-700 dark:bg-teal-950/30 dark:text-teal-300', surface: 'from-teal-50/80 to-white dark:from-teal-950/20 dark:to-slate-900' },
   { collection: 'certificates', title: 'Certificates', detail: 'Issue individual or bulk certificates with your saved branding.', icon: Award, base: '/certificate', action: 'Create certificate', tone: 'bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-300', surface: 'from-sky-50/80 to-white dark:from-sky-950/20 dark:to-slate-900' },
-  { collection: 'letters', title: 'Letters', detail: 'Prepare offer, experience, and relieving letters for your team.', icon: Mail, base: '/letter', action: 'Create letter', tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300', surface: 'from-indigo-50/80 to-white dark:from-indigo-950/20 dark:to-slate-900' },
+  { collection: 'letters', title: 'Letters', detail: 'Prepare letters of intent, offer, experience, and relieving letters for your team.', icon: Mail, base: '/letter', action: 'Create letter', tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/30 dark:text-indigo-300', surface: 'from-indigo-50/80 to-white dark:from-indigo-950/20 dark:to-slate-900' },
   { collection: 'payslips', title: 'Payslips', detail: 'Generate monthly payslips using your saved employee profiles.', icon: Receipt, base: '/payslip', action: 'Create payslip', tone: 'bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300', surface: 'from-amber-50/80 to-white dark:from-amber-950/20 dark:to-slate-900' },
 ] as const;
 
@@ -39,8 +39,7 @@ export default function Home({ navigate, data }: HomeProps) {
           return <article key={tool.collection} id={`${tool.collection}-tool`} className={`rounded-2xl border border-slate-200 bg-gradient-to-br ${tool.surface} p-5 shadow-[0_7px_25px_rgba(5,46,73,.05)] dark:border-slate-800 sm:p-6`}>
             <div className="flex items-start gap-4"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tool.tone}`}><Icon size={20} /></span><div><h3 className="text-base font-bold text-slate-950 dark:text-white">{tool.title}</h3><p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{tool.detail}</p></div></div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <StudioLink navigate={navigate} href={`${tool.base}/new`} className="studio-button studio-button-primary text-xs"><Plus size={16} />{tool.action}</StudioLink>
-              <StudioLink navigate={navigate} href={`${tool.base}/old`} className="studio-button studio-button-secondary text-xs"><FolderOpen size={16} />View records</StudioLink>
+              {tool.collection === 'letters' ? <StudioLink navigate={navigate} href="/letter/old" className="studio-button studio-button-primary text-xs"><Mail size={16}/>Open letters</StudioLink> : <><StudioLink navigate={navigate} href={`${tool.base}/new`} className="studio-button studio-button-primary text-xs"><Plus size={16} />{tool.action}</StudioLink><StudioLink navigate={navigate} href={`${tool.base}/old`} className="studio-button studio-button-secondary text-xs"><FolderOpen size={16} />View records</StudioLink></>}
               {tool.collection === 'certificates' && <StudioLink navigate={navigate} href="/certificate/bulk" className="studio-button studio-button-secondary text-xs">Bulk generation<ArrowUpRight size={15} /></StudioLink>}
             </div>
           </article>;

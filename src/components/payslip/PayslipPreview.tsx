@@ -171,196 +171,79 @@ export default function PayslipPreview({ payslip, settings, onClose, showActions
     }
   };
 
-  const renderPayslipContent = () => {
-    return (
-      <div 
-        className="bg-white text-black p-12 mx-auto font-sans relative flex flex-col justify-between"
-        style={{ width: '800px', minHeight: '1130px', boxSizing: 'border-box' }}
-      >
-        {/* Subtle Watermark Logo in center background */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0" style={{ opacity: 0.14 }}>
-          <img 
-            src={companyWatermark} 
-            alt="Watermark Logo" 
-            className="w-[720px] h-[720px] object-contain"
-            referrerPolicy="no-referrer"
-          />
+  const money = (value: number) => value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const reference = payslip.referenceNo || (payslip.id.startsWith('temp') ? 'Assigned when saved' : `TL-PAY-${payslip.id.slice(-8).toUpperCase()}`);
+  const employeeDetails = [
+    ['Employee name', payslip.employeeName], ['Employee ID', payslip.employeeId],
+    ['Designation', payslip.designation], ['Date of joining', formatDate(payslip.dateOfJoining)],
+    ['Department', payslip.department], ['Payment date', formatDate(payslip.paymentDate)],
+    ['Work location', payslip.location], ['PAN', payslip.pan],
+    ['Bank account / bank', payslip.bankAccName], ['UAN', payslip.uan],
+    ['PF account number', payslip.pfAccountNumber],
+  ];
+  const earnings: [string, number][] = [['Basic salary', basic], ['House rent allowance', hra], ['Allowances', allowances], ...(bonus ? [['Bonus / incentives', bonus] as [string, number]] : [])];
+  const deductionRows: [string, number][] = [['Provident fund', pf], ['Professional tax', pt], ...(deductions ? [['Other deductions', deductions] as [string, number]] : [])];
+
+  const renderPayslipContent = () => (
+    <div style={{ width: 800, minHeight: 1130, boxSizing: 'border-box', padding: '48px 48px 32px', background: '#fff', color: '#182630', fontFamily: 'Arial, sans-serif', fontSize: 13, lineHeight: 1.5, display: 'flex', flexDirection: 'column' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', gap: 28, paddingBottom: 24, borderBottom: '2px solid #193b4a' }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {settings.logoUrl && <img src={settings.logoUrl} alt="" referrerPolicy="no-referrer" style={{ maxWidth: 160, height: 48, objectFit: 'contain', objectPosition: 'left', marginBottom: 12 }}/>}
+          <div style={{ fontSize: 21, fontWeight: 700, color: '#193b4a' }}>{settings.name}</div>
+          {formatAddress(settings.address).map((line, index) => <div key={index} style={{ color: '#586772', fontSize: 11, marginTop: 3 }}>{line}</div>)}
+          <div style={{ color: '#586772', fontSize: 11, marginTop: 6 }}>{settings.email} · {settings.website}</div>
         </div>
-
-        <div className="relative z-10 space-y-6 flex-1 flex flex-col justify-between">
-          <div>
-            {/* Elegant Header with Logo on Left, Details on Right */}
-            <div className="flex justify-between items-start border-b-2 border-slate-300 pb-4 mb-6 w-full">
-              <div>
-                {settings.logoUrl ? (
-                  <img 
-                    src={settings.logoUrl} 
-                    alt="TechLiha Logo"
-                    className="h-20 w-auto object-contain"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <div className="flex items-center space-x-2 text-teal-900">
-                    <span className="text-2xl font-black tracking-tight">{settings.name}</span>
-                  </div>
-                )}
-              </div>
-              <div className="text-right text-[10px] text-black space-y-1 max-w-[360px] pr-2">
-                <p className="font-extrabold text-black text-xs">{settings.name}</p>
-                {formatAddress(settings.address).map((line, idx) => (
-                  <p key={idx} className="leading-relaxed font-bold">{line}</p>
-                ))}
-                <p className="font-bold">Email: {settings.email}</p>
-                <p className="font-bold">Web: {settings.website}</p>
-              </div>
-            </div>
-
-            {/* Payslip Header Bar */}
-            <div className="bg-[#f1f5f9] py-3 px-4 rounded-xl text-center mb-6">
-              <h1 className="text-lg font-black text-[#0f172a] uppercase tracking-widest">
-                PAYSLIP FOR THE MONTH OF {payslip.monthAndYear}
-              </h1>
-            </div>
-
-            {/* Employee Details Grid */}
-            <div className="border border-slate-400 rounded-lg overflow-hidden mb-6 text-xs text-left bg-slate-50/50">
-              <div className="grid grid-cols-12 border-b border-slate-300">
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Employee Name</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950 border-r border-slate-300">{payslip.employeeName}</div>
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Designation</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950">{payslip.designation}</div>
-              </div>
-              <div className="grid grid-cols-12 border-b border-slate-300">
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Employee ID</div>
-                <div className="col-span-3 px-3 py-2 font-mono font-black text-slate-950 border-r border-slate-300">{payslip.employeeId}</div>
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">PAN</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950">{payslip.pan || 'NA'}</div>
-              </div>
-              <div className="grid grid-cols-12 border-b border-slate-300">
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Date of Joining</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950 border-r border-slate-300">{payslip.dateOfJoining || 'NA'}</div>
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Bank Acc/Name</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950">{payslip.bankAccName || 'NA'}</div>
-              </div>
-              <div className="grid grid-cols-12 border-b border-slate-300">
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Location</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950 border-r border-slate-300">{payslip.location || 'Gurgaon'}</div>
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">PF Account Number</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950">{payslip.pfAccountNumber || 'NA'}</div>
-              </div>
-              <div className="grid grid-cols-12 border-b border-slate-300">
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Days in Month</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950 border-r border-slate-300">{payslip.daysInMonth !== undefined ? payslip.daysInMonth : 28}</div>
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">UAN</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950">{payslip.uan || 'NA'}</div>
-              </div>
-              <div className="grid grid-cols-12">
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">Effective Work Days</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950 border-r border-slate-300">{payslip.effectiveWorkDays !== undefined ? payslip.effectiveWorkDays : 28}</div>
-                <div className="col-span-3 bg-slate-150 px-3 py-2 font-black text-slate-900 border-r border-slate-300 uppercase tracking-wider text-[10px]">LOP</div>
-                <div className="col-span-3 px-3 py-2 font-black text-slate-950">{payslip.lop !== undefined ? payslip.lop : 0}</div>
-              </div>
-            </div>
-
-            {/* Income & Deductions Side-by-Side Double Column table */}
-            <div className="grid grid-cols-2 border border-slate-400 rounded-xl overflow-hidden mb-6">
-              
-              {/* Left Column: Earnings */}
-              <div className="border-r border-slate-400 flex flex-col justify-between">
-                <div>
-                  <div className="bg-slate-100 border-b border-slate-400 px-4 py-2 flex justify-between items-center">
-                    <span className="text-xs font-black text-slate-950 uppercase tracking-widest">EARNINGS</span>
-                    <span className="text-[10px] font-black text-slate-800">AMOUNT (₹)</span>
-                  </div>
-                  
-                  <div className="px-4 py-3 space-y-3 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-slate-950 font-black">Basic Salary</span>
-                      <span className="text-slate-950 font-black">₹ {basic.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-950 font-black">HRA (House Rent Allowance)</span>
-                      <span className="text-slate-950 font-black">₹ {hra.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-950 font-black">Special Allowances</span>
-                      <span className="text-slate-950 font-black">₹ {allowances.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                    {bonus > 0 && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-950 font-black">Bonus / Incentives</span>
-                        <span className="text-slate-950 font-black">₹ {bonus.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="bg-slate-100 border-t border-slate-400 px-4 py-2.5 flex justify-between items-center">
-                  <span className="text-xs font-black text-slate-950 uppercase tracking-widest">Gross Salary (A)</span>
-                  <span className="text-xs font-black text-slate-950">₹ {grossSalary.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                </div>
-              </div>
-
-              {/* Right Column: Deductions */}
-              <div className="flex flex-col justify-between">
-                <div>
-                  <div className="bg-slate-100 border-b border-slate-400 px-4 py-2 flex justify-between items-center">
-                    <span className="text-xs font-black text-slate-950 uppercase tracking-widest">DEDUCTIONS</span>
-                    <span className="text-[10px] font-black text-slate-800">AMOUNT (₹)</span>
-                  </div>
-                  
-                  <div className="px-4 py-3 space-y-3 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-slate-950 font-black">Provident Fund (PF)</span>
-                      <span className="text-slate-950 font-black">₹ {pf.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-950 font-black">Professional Tax (PT)</span>
-                      <span className="text-slate-950 font-black">₹ {pt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                    {deductions > 0 && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-950 font-black">Other Deductions</span>
-                        <span className="text-slate-950 font-black">₹ {deductions.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="bg-slate-100 border-t border-slate-400 px-4 py-2.5 flex justify-between items-center">
-                  <span className="text-xs font-black text-slate-950 uppercase tracking-widest">Total Deductions (B)</span>
-                  <span className="text-xs font-black text-[#991B1B]">₹ {totalDeductions.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Net Pay Box */}
-            <div className="border-2 border-[#020617] rounded-xl p-5 bg-[#f8fafc] flex justify-between items-center mb-6">
-              <div>
-                <span className="text-xxs font-extrabold text-[#94a3b8] uppercase tracking-widest">NET SALARY PAYABLE (A - B)</span>
-                <h2 className="text-2xl font-black text-[#0f172a] mt-1">
-                  ₹ {netSalary.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                </h2>
-              </div>
-              <div className="text-right max-w-sm">
-                <span className="text-xxs font-extrabold text-[#94a3b8] uppercase tracking-widest">Net Pay in Words</span>
-                <p className="text-xs font-bold text-[#1e293b] capitalize mt-1 leading-tight">
-                  {amountToWords(Math.round(netSalary))} Rupees Only
-                </p>
-              </div>
-            </div>
-
-            {/* Fine print footer */}
-            <div className="text-center text-[9px] text-[#94a3b8] font-medium border-t border-[#f1f5f9] pt-3 mt-6">
-              This is a computer-generated payslip of {settings.name} and does not require a physical signature. 
-              All values are confidential and governed by corporate payroll terms.
-            </div>
+        <div style={{ textAlign: 'right', maxWidth: 240, overflowWrap: 'anywhere' }}>
+          <h1 style={{ margin: '0 0 8px', fontSize: 25, letterSpacing: 2, fontWeight: 700 }}>PAYSLIP</h1>
+          <div style={{ color: '#586772', fontSize: 11 }}>Pay period</div>
+          <div style={{ fontSize: 16, fontWeight: 700 }}>{payslip.monthAndYear}</div>
+          <div style={{ marginTop: 14, fontSize: 10, color: '#586772' }}>Document reference</div>
+          <div style={{ fontSize: 11 }}>{reference}</div>
+        </div>
+      </header>
+      <section style={{ marginTop: 26 }}>
+        <h2 style={{ fontSize: 11, letterSpacing: 1.3, color: '#193b4a', margin: '0 0 14px', fontWeight: 700 }}>EMPLOYEE DETAILS</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 28, rowGap: 12 }}>
+          {employeeDetails.map(([label, value]) => <div key={label} style={{ display: 'grid', gridTemplateColumns: '112px minmax(0,1fr)', gap: 8, overflowWrap: 'anywhere' }}>
+            <span style={{ fontSize: 11, color: '#586772' }}>{label}</span>
+            <span style={{ fontSize: 12, fontWeight: label === 'Employee name' ? 700 : 400 }}>{value || '—'}</span>
+          </div>)}
+        </div>
+      </section>
+      <section style={{ margin: '24px 0', padding: '14px 18px', border: '1px solid #dce3e7', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: '#f7f9fa' }}>
+        {[['Days in month', payslip.daysInMonth], ['Paid days', payslip.effectiveWorkDays], ['Loss of pay days', payslip.lop]].map(([label, value]) => <div key={label} style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 10, color: '#586772' }}>{label}</div><div style={{ fontSize: 17, fontWeight: 700, marginTop: 3 }}>{value ?? '—'}</div>
+        </div>)}
+      </section>
+      <section style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '1px solid #cbd5dc' }}>
+        {[{ title: 'EARNINGS', rows: earnings, total: grossSalary, totalLabel: 'Gross earnings (A)' }, { title: 'DEDUCTIONS', rows: deductionRows, total: totalDeductions, totalLabel: 'Total deductions (B)' }].map((group, index) => <div key={group.title} style={{ display: 'flex', flexDirection: 'column', borderLeft: index ? '1px solid #cbd5dc' : undefined }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', background: '#f0f4f6', borderBottom: '1px solid #cbd5dc', fontSize: 11, fontWeight: 700 }}>
+            <span>{group.title}</span><span>AMOUNT (₹)</span>
           </div>
+          <div style={{ padding: '8px 16px', minHeight: 160, flex: 1 }}>
+            {group.rows.map(([label, value]) => <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid #edf0f2', fontSize: 12 }}>
+              <span>{label}</span><span style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{money(value)}</span>
+            </div>)}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '13px 16px', borderTop: '1px solid #cbd5dc', fontSize: 12, fontWeight: 700 }}>
+            <span>{group.totalLabel}</span><span style={{ whiteSpace: 'nowrap' }}>{money(group.total)}</span>
+          </div>
+        </div>)}
+      </section>
+      <section style={{ marginTop: 24, borderTop: '2px solid #193b4a', borderBottom: '1px solid #cbd5dc', padding: '18px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
+          <div><h2 style={{ fontSize: 12, margin: 0, fontWeight: 700 }}>NET PAYABLE</h2><div style={{ fontSize: 11, color: '#586772', marginTop: 3 }}>Gross earnings (A) − Total deductions (B)</div></div>
+          <div style={{ fontSize: 16, color: '#193b4a', fontWeight: 600, whiteSpace: 'nowrap' }}>₹ {money(netSalary)}</div>
         </div>
-      </div>
-    );
-  };
+        <div style={{ marginTop: 14, fontSize: 11, color: '#586772' }}>Amount in words</div>
+        <div style={{ fontSize: 12, marginTop: 3 }}>{amountToWords(Math.round(netSalary))} Rupees Only</div>
+      </section>
+      <footer style={{ marginTop: 'auto', paddingTop: 28, color: '#687780', fontSize: 10 }}>
+        <div style={{ borderTop: '1px solid #dce3e7', paddingTop: 12, display: 'flex', justifyContent: 'space-between' }}><span>Confidential · For the named employee</span><span>Page 1 of 1</span></div>
+        <p style={{ margin: '8px 0 0', textAlign: 'center' }}>This payslip is electronically generated and does not require a physical signature.</p>
+      </footer>
+    </div>
+  );
 
   return (
     <div 

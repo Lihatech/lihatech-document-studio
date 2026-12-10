@@ -1,4 +1,5 @@
-import { parseAnnualCompensation } from '../../utils/compensation';
+import { getLetterReference } from '../../utils/letterReference';
+import { getOfferSalaryBreakdown } from '../../utils/compensation';
 import React, { useRef, useState, useEffect } from 'react';
 import { 
   Download, 
@@ -11,7 +12,9 @@ import { Letter, CompanySettings } from '../../types';
 import { saveAs } from 'file-saver';
 import { pdf } from '@react-pdf/renderer';
 import OfferLetterPDF from './OfferLetterPDF';
+import LetterOfIntentPreview from './LetterOfIntentPreview';
 import companyWatermark from '../../../only_logo-removebg-preview.png';
+import { LETTER_CONTACT } from '../../utils/letterContact';
 
 interface LetterPreviewProps {
   letter: Letter;
@@ -25,7 +28,8 @@ const A4_HEIGHT = 1130;
 const PREVIEW_PADDING = 48;
 
 export default function LetterPreview({ letter, settings, onClose, showActions = true }: LetterPreviewProps) {
-  const numPages = letter.letterType === 'Internship Offer' ? 2 : (letter.letterType === 'Job Offer' ? 4 : 1);
+  settings = { ...settings, ...LETTER_CONTACT, stampUrl: letter.includeStamp === false ? '' : settings.stampUrl };
+  const numPages = letter.letterType === 'Internship Offer' || letter.letterType === 'Letter of Intent' ? 2 : (letter.letterType === 'Job Offer' ? 4 : 1);
   const totalHeightWithSpacers = A4_HEIGHT * numPages + (numPages - 1) * 32;
   
   const getCandidateLocation = () => {
@@ -183,7 +187,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
   };
 
   const renderLetterContent = () => {
-    const referenceId = letter.referenceNo || `LT/HR/${new Date(letter.startDate || letter.issueDate || Date.now()).getFullYear()}/${letter.id.slice(-4).toUpperCase()}`;
+    const referenceId = getLetterReference(letter);
 
     if (letter.letterType === 'Internship Offer') {
       return (
@@ -235,7 +239,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                 <div className="flex justify-between items-start text-[15.5px] font-semibold text-[#1e293b] mt-4 mb-4">
                   <div className="text-left font-mono">
                     <span className="text-[#64748b] font-medium">Ref No: </span>
-                    <span className="text-black font-extrabold">{referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
+                    <span className="text-black font-extrabold">{referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
                   </div>
                   <div className="text-right">
                     <span className="text-[#64748b] font-medium">Date: </span>
@@ -488,37 +492,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
         return '₹' + Math.round(val).toLocaleString('en-IN');
       };
 
-      const annualCTC = parseAnnualCompensation(letter.stipend || '');
-      const monthlyCTC = Math.round(annualCTC / 12);
-      
-      let employerPF = annualCTC >= 250000 ? 1800 : 0;
-      let employerESIC = (monthlyCTC <= 21000) ? Math.round(monthlyCTC * 0.0325) : 0;
-      let gratuityProvision = Math.round((monthlyCTC - employerPF) * 0.0481);
-      let grossFixedEarnings = monthlyCTC - employerPF - employerESIC - gratuityProvision;
-      
-      let basicPay = Math.round(grossFixedEarnings * 0.50);
-      let hra = Math.round(basicPay * 0.40);
-      let specialAllowance = grossFixedEarnings - basicPay - hra;
-      let otherAllowance = 0;
-
-      if (letter.customSalaryEnabled) {
-        hra = (letter.customHraMonthly !== undefined && !isNaN(Number(letter.customHraMonthly))) ? Number(letter.customHraMonthly) : 0;
-        specialAllowance = (letter.customSpecialMonthly !== undefined && !isNaN(Number(letter.customSpecialMonthly))) ? Number(letter.customSpecialMonthly) : 0;
-        otherAllowance = (letter.customOtherMonthly !== undefined && !isNaN(Number(letter.customOtherMonthly))) ? Number(letter.customOtherMonthly) : 0;
-        employerPF = (letter.customEmployerPFMonthly !== undefined && !isNaN(Number(letter.customEmployerPFMonthly))) ? Number(letter.customEmployerPFMonthly) : 0;
-        employerESIC = (letter.customEmployerESICMonthly !== undefined && !isNaN(Number(letter.customEmployerESICMonthly))) ? Number(letter.customEmployerESICMonthly) : 0;
-        gratuityProvision = (letter.customOtherBenefitsMonthly !== undefined && !isNaN(Number(letter.customOtherBenefitsMonthly))) ? Number(letter.customOtherBenefitsMonthly) : 0;
-        
-        basicPay = Math.max(0, monthlyCTC - (hra + specialAllowance + otherAllowance + employerPF + employerESIC + gratuityProvision));
-        grossFixedEarnings = basicPay + hra + specialAllowance + otherAllowance;
-      }
-
-      const calcMonthlyCTC = letter.customSalaryEnabled 
-        ? (grossFixedEarnings + employerPF + employerESIC + gratuityProvision)
-        : monthlyCTC;
-      const calcAnnualCTC = letter.customSalaryEnabled
-        ? (calcMonthlyCTC * 12)
-        : annualCTC;
+      const { annualCTC, monthlyCTC, employerPF, employerESIC, gratuityProvision, basicPay, hra, specialAllowance, otherAllowance, grossFixedEarnings, calcMonthlyCTC, calcAnnualCTC } = getOfferSalaryBreakdown(letter);
 
       const renderCandidateAddress = () => {
         if (letter.collegeName && letter.collegeName.trim()) {
@@ -590,7 +564,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                 <div className="flex justify-between items-start text-[15px] font-bold text-black mb-6">
                   <div className="font-mono">
                     <span className="text-slate-700 font-semibold">Ref No: </span>
-                    <span className="text-black font-black">{referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
+                    <span className="text-black font-black">{referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
                   </div>
                   <div>
                     <span className="text-slate-700 font-semibold">Date: </span>
@@ -675,7 +649,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                 {/* Simplified Header */}
                 <div className="flex justify-between items-center border-b border-slate-200 pb-1 mb-2">
                   <span className="font-extrabold uppercase text-[12.5px] tracking-wider text-black">{settings.name}</span>
-                  <span className="text-[11.5px] text-slate-700 font-bold">Ref: {referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
+                  <span className="text-[11.5px] text-slate-700 font-bold">Ref: {referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
                 </div>
 
                 <div className="text-center mb-2">
@@ -755,7 +729,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                 {/* Simplified Header */}
                 <div className="flex justify-between items-center border-b border-slate-200 pb-0.5 mb-2">
                   <span className="font-extrabold uppercase text-[12.5px] tracking-wider text-black">{settings.name}</span>
-                  <span className="text-[11.5px] text-slate-700 font-bold">Ref: {referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
+                  <span className="text-[11.5px] text-slate-700 font-bold">Ref: {referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
                 </div>
 
                 <div className="space-y-1.5 text-black text-[13px] leading-relaxed">
@@ -923,7 +897,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                 {/* Simplified Header */}
                 <div className="flex justify-between items-center border-b border-slate-200 pb-0.5 mb-2">
                   <span className="font-extrabold uppercase text-[12.5px] tracking-wider text-black">{settings.name}</span>
-                  <span className="text-[11.5px] text-slate-700 font-bold">Ref: {referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
+                  <span className="text-[11.5px] text-slate-700 font-bold">Ref: {referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
                 </div>
 
                 <div className="text-center mb-3">
@@ -1065,6 +1039,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
       );
     }
 
+    if (letter.letterType === 'Letter of Intent') return <LetterOfIntentPreview letter={letter} settings={settings}/>;
     if (letter.letterType === 'Experience Certificate') {
       const pronouns = getPronouns(letter.candidateName);
       return (
@@ -1118,7 +1093,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
               {/* Candidate Info Block on Left */}
               <div className="text-left text-[15.5px] text-black space-y-1 mb-8 leading-normal">
                 <p className="font-black text-[17px] text-black">{getPrefixedName(letter.candidateName)}</p>
-                <p className="font-bold text-slate-900">Emp ID: <span className="text-black font-black">{referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span></p>
+                <p className="font-bold text-slate-900">Reference: <span className="text-black font-black">{referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span></p>
                 <p className="font-bold text-slate-900">Designation: <span className="text-black font-black">{letter.designation}</span></p>
               </div>
 
@@ -1130,9 +1105,10 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
               </div>
 
               {/* Dynamic Narrative Letter Body matching the image */}
-              <div className="leading-relaxed text-black font-medium space-y-6 text-justify text-[16px]">
+              <div className="leading-relaxed text-black font-medium text-justify space-y-6 text-[16px]">
+                <>
                 <p>
-                  This is to certify that <strong className="text-black font-black">{getPrefixedName(letter.candidateName)}</strong>, Emp ID: <strong className="text-black font-black">{referenceId}</strong> has been associated with our organization as <strong className="text-black font-black">{letter.designation}</strong> for the period from <strong className="text-black font-black">{formatDate(letter.startDate)}</strong> to <strong className="text-black font-black">{letter.endDate ? formatDate(letter.endDate) : 'present'}</strong>.
+                  This is to certify that <strong className="text-black font-black">{getPrefixedName(letter.candidateName)}</strong>{letter.employeeId ? `, Employee ID: ${letter.employeeId},` : ''} has been associated with our organization as <strong className="text-black font-black">{letter.designation}</strong> for the period from <strong className="text-black font-black">{formatDate(letter.startDate)}</strong> to <strong className="text-black font-black">{letter.endDate ? formatDate(letter.endDate) : 'present'}</strong>.
                 </p>
                 <p>
                   We found <strong className="text-black font-black">{getPrefixedName(letter.candidateName)}</strong> is effective in discharging responsibilities assigned to {pronouns.object}.
@@ -1143,6 +1119,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                 <p>
                   We wish {pronouns.object} success in {pronouns.possessiveAdjective} future assignments.
                 </p>
+                </>
               </div>
             </div>
 
@@ -1237,7 +1214,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
               {/* Candidate Info Block on Left */}
               <div className="text-left text-[15.5px] text-black space-y-1 mb-8 leading-normal">
                 <p className="font-black text-[17px] text-black">{getPrefixedName(letter.candidateName)}</p>
-                <p className="font-bold text-slate-900">Emp ID: <span className="text-black font-black">{referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span></p>
+                <p className="font-bold text-slate-900">Reference: <span className="text-black font-black">{referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span></p>
                 <p className="font-bold text-slate-900">Designation: <span className="text-black font-black">{letter.designation}</span></p>
               </div>
 
@@ -1354,7 +1331,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
             <div className="flex justify-between items-start text-[16px] font-semibold text-[#1e293b] mt-6 mb-8">
               <div className="text-left font-mono">
                 <span className="text-[#64748b] font-medium">Ref No: </span>
-                <span className="text-black font-extrabold">{referenceId}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
+                <span className="text-black font-extrabold">{referenceId}{letter.employeeId&&<small className="block text-[11px] font-semibold mt-1">Employee ID: {letter.employeeId}</small>}{letter.studentId&&<small className="block text-[11px] font-semibold mt-1">Student ID: {letter.studentId}</small>}</span>
               </div>
               <div className="text-right">
                 <span className="text-[#64748b] font-medium">Date: </span>

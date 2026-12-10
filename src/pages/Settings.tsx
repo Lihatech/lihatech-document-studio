@@ -729,7 +729,7 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
           <p className="text-sm text-slate-500 dark:text-slate-400">Defaults apply to new letters. Existing letters keep their saved details.</p>
           <label className="block text-sm">Letter type
             <select value={letterDefaultType} onChange={event => setLetterDefaultType(event.target.value as LetterType)} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-transparent px-3">
-              {(['Internship Offer','Job Offer','Experience Certificate','Relieving Letter'] as LetterType[]).map(type => <option key={type}>{type}</option>)}
+              {(['Internship Offer','Job Offer','Letter of Intent','Experience Certificate','Relieving Letter'] as LetterType[]).map(type => <option key={type}>{type}</option>)}
             </select>
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -738,6 +738,9 @@ export default function Settings({ settings, onSaveSettings }: SettingsProps) {
                 <input value={String(letterDefaults[letterDefaultType]?.[field as keyof Letter] ?? '')} onChange={event => setLetterDefaults(current => ({ ...current, [letterDefaultType]: { ...current[letterDefaultType], [field]: event.target.value } }))} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-transparent px-3" />
               </label>)}
           </div>
+          {letterDefaultType === 'Letter of Intent' && <label className="block text-sm">Additional conditions
+            <textarea maxLength={600} rows={4} value={letterDefaults[letterDefaultType]?.intentTerms || ''} onChange={event => setLetterDefaults(current => ({ ...current, [letterDefaultType]: { ...current[letterDefaultType], intentTerms: event.target.value } }))} className="mt-1 block w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2" />
+          </label>}
           <button type="submit" disabled={saving} className="min-h-11 rounded-lg bg-sky-700 px-5 text-sm font-bold text-white disabled:opacity-50">Save Letter Defaults</button>
         </form>}
       </div>

@@ -1,3 +1,4 @@
+import { LETTER_TYPES, letterTypeFromPath, letterHistoryPath } from './utils/letterTypes';
 import React, { useState, useEffect, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -27,7 +28,7 @@ import {
   loadCompanySettings,
   saveCompanySettings,
 } from './lib/supabase';
-import { loadStudioData, saveStudioChanges, addCertificateOption, errorMessage, type StudioData, rememberStudioRecord, type StudioRecord } from './lib/documentStudio';
+import { loadStudioData, saveStudioChanges, addCertificateOption, errorMessage, reserveStudioIdentifier, type EmployeeProfile, type StudioData, rememberStudioRecord, type StudioRecord } from './lib/documentStudio';
 import { isLmsAccessDenied, rpc, type LmsSession } from './lib/lms';
 import type { DocumentRequest } from './lib/documentRequests';
 
@@ -41,6 +42,7 @@ const OldInvoices = lazy(() => import('./pages/OldInvoices'));
 const OldCertificates = lazy(() => import('./pages/OldCertificates'));
 const BulkCertificateGenerator = lazy(() => import('./pages/BulkCertificateGenerator'));
 const LetterBuilder = lazy(() => import('./pages/LetterBuilder'));
+const BulkInternshipLetters = lazy(() => import('./pages/BulkInternshipLetters'));
 const OldLetters = lazy(() => import('./pages/OldLetters'));
 const PayslipBuilder = lazy(() => import('./pages/PayslipBuilder'));
 const OldPayslips = lazy(() => import('./pages/OldPayslips'));
@@ -235,6 +237,7 @@ export default function App() {
     rememberStudioRecord(record);
     const collection=record.kind==='certificate'?'certificates':'letters';
     setDb(current=>({...current,[collection]:[record.data,...current[collection].filter(row=>row.id!==record.record_id)]}));
+    void loadStudioData(db).then(fresh => setDb(current => ({ ...fresh, settings: current.settings }))).catch(error => setSaveError(`Document saved. Reload to refresh personnel profiles: ${errorMessage(error)}`));
   };
 
   // Editing pointers for Builders
@@ -272,6 +275,15 @@ export default function App() {
     try {
       await saveStudioChanges(db, changes);
       setDb(current => ({ ...current, ...changes }));
+      if (updates.letters || updates.payslips || updates.employees) {
+        // Database-assigned IDs/references and automatically created profiles are authoritative.
+        try {
+          const fresh = await loadStudioData(db);
+          setDb(current => ({ ...fresh, settings: current.settings }));
+        } catch (error) {
+          setSaveError(`Saved successfully. Reload to refresh assigned IDs and references: ${errorMessage(error)}`);
+        }
+      }
       return true;
     } catch (error) {
       setSaveError(errorMessage(error));
@@ -310,10 +322,23 @@ export default function App() {
     db.invoices.some(item => item.id === row.id) ? 'invoice_updated' : 'invoice_created', `Invoice ${row.invoiceNumber} saved for ${row.clientName}`);
   const handleSaveCertificate = (row: Certificate) => saveDocument('certificates', row, '/certificate/old',
     db.certificates.some(item => item.id === row.id) ? 'certificate_updated' : 'certificate_created', `Certificate ${row.certificateId} saved for ${row.candidateName}`);
-  const handleSaveLetter = (row: Letter) => saveDocument('letters', row, '/letter/old',
+  const handleSaveLetter = (row: Letter) => saveDocument('letters', row, letterHistoryPath(row.letterType),
     db.letters.some(item => item.id === row.id) ? 'letter_updated' : 'letter_created', `${row.letterType} saved for ${row.candidateName}`);
+  const handleSaveBulkInternshipLetters = (rows: Letter[]) => {
+    if (!rows.length || rows.length > 200 || rows.some(row => !LETTER_TYPES.some(item => item.type === row.letterType))) return Promise.resolve(false);
+    const ids=new Set(rows.map(row=>row.id));
+    return updateDbState({ letters: [...rows, ...db.letters.filter(row=>!ids.has(row.id))] },
+      createActivity('bulk_generated', `Saved ${rows.length} ${rows[0].letterType} letters`));
+  };
   const handleSavePayslip = (row: Payslip) => saveDocument('payslips', row, '/payslip/old',
     db.payslips.some(item => item.id === row.id) ? 'payslip_updated' : 'payslip_created', `Payslip saved for ${row.employeeName} (${row.monthAndYear})`);
+  const handleSaveEmployees = async (employees: EmployeeProfile[]) => {
+    try {
+      const assigned: EmployeeProfile[] = [];
+      for (const employee of employees) assigned.push(employee.employeeId ? employee : { ...employee, employeeId: await reserveStudioIdentifier('employee') });
+      return await updateDbState({ employees: assigned });
+    } catch (error) { setSaveError(errorMessage(error)); return false; }
+  };
   const handleSavePayslips = (rows: Payslip[]) => {
     if (!rows.length) return Promise.resolve(false);
     const existing = new Set(db.payslips.map(row => `${row.employeeId.trim().toLowerCase()}:${row.monthAndYear.trim().toLowerCase()}`));
@@ -417,8 +442,8 @@ export default function App() {
 
           {path === '/team' && <LmsAdmin module="team" navigate={navigate} certificateCategories={db.settings.certificateCategories} />}
           {(path === '/document-requests' || path === '/certificate-requests') && <DocumentRequestsAdmin settings={db.settings} cachedRequests={requestCache} onRequestsChange={setRequestCache} onIssued={acceptIssuedRecord} renderReview={(request,saved,approve)=>request.kind==='certificate'?
-            <CertificateBuilder key={request.id} reviewMode requestDraft={request} editingCertificate={saved as Certificate|null} courses={db.courses} existingCertificates={db.certificates} settings={db.settings} onAddCertificateOption={handleAddCertificateOption} onSaveCertificate={approve} onSaveCourse={handleSaveCourse} onBack={()=>{}} navigate={()=>{}}/>:
-            <LetterBuilder key={request.id} reviewMode requestDraft={request} editingLetter={saved as Letter|null} settings={db.settings} onSaveLetter={approve} onBack={()=>{}} navigate={()=>{}}/>
+            <CertificateBuilder key={request.id} reviewMode requestDraft={request} editingCertificate={saved as Certificate|null} courses={db.courses} existingCertificates={db.certificates} employees={db.employees} settings={db.settings} onAddCertificateOption={handleAddCertificateOption} onSaveCertificate={approve} onSaveCourse={handleSaveCourse} onBack={()=>{}} navigate={()=>{}}/>:
+            <LetterBuilder key={request.id} reviewMode requestDraft={request} editingLetter={saved as Letter|null} employees={db.employees} settings={db.settings} onSaveLetter={approve} onBack={()=>{}} navigate={()=>{}}/>
           }/>}
           {(path === '/lectures' || path === '/student' || path.startsWith('/student/')) && <LmsAdmin module={path==='/lectures'?'materials':'batches'} navigate={navigate} />}
 
@@ -460,6 +485,7 @@ export default function App() {
               existingCertificates={db.certificates}
               settings={db.settings}
               onAddCertificateOption={handleAddCertificateOption}
+              employees={db.employees}
               onSaveCertificate={handleSaveCertificate}
               editingCertificate={editingCertificate}
               onSaveCourse={handleSaveCourse}
@@ -497,18 +523,25 @@ export default function App() {
             />
           )}
 
-          {path === '/letter/new' && (
+          {((path === '/letter/new' && editingLetter) || (path.startsWith('/letter/new/') && letterTypeFromPath(path))) && (
             <LetterBuilder
-              onBack={() => { navigate('/letter/old'); setEditingLetter(null); }}
+              key={path}
+              initialLetterType={letterTypeFromPath(path)}
+              onBack={() => { navigate(letterHistoryPath(editingLetter?.letterType || letterTypeFromPath(path))); setEditingLetter(null); }}
               settings={db.settings}
               onSaveLetter={handleSaveLetter}
-              editingLetter={editingLetter}
+              employees={db.employees}
+              editingLetter={path === '/letter/new' ? editingLetter : null}
               navigate={navigate}
             />
           )}
 
-          {path === '/letter/old' && (
+          {path.startsWith('/letter/bulk/') && letterTypeFromPath(path) && <BulkInternshipLetters key={path} letterType={letterTypeFromPath(path)} settings={db.settings} employees={db.employees} existingLetters={db.letters} onSaveLetters={handleSaveBulkInternshipLetters} />}
+
+          {(path === '/letter/old' || (path.startsWith('/letter/old/') && letterTypeFromPath(path)) || (path === '/letter/new' && !editingLetter) || path === '/letter/bulk') && (
             <OldLetters
+              key={path}
+              letterType={letterTypeFromPath(path)}
               letters={db.letters}
               settings={db.settings}
               onEditLetter={handleEditLetterTrigger}
@@ -517,13 +550,16 @@ export default function App() {
             />
           )}
 
-          {path === '/payslip/new' && (
+          {(path === '/payslip/new' || path === '/people') && (
             <PayslipBuilder
+              key={path}
+              profilesOnly={path === '/people'}
+              offers={db.letters}
               onBack={() => { navigate('/payslip/old'); setEditingPayslip(null); }}
               settings={db.settings}
               employees={db.employees}
               existingPayslips={db.payslips}
-              onSaveEmployees={(employees) => updateDbState({ employees })}
+              onSaveEmployees={handleSaveEmployees}
               onSavePayslip={handleSavePayslip}
               onSavePayslips={handleSavePayslips}
               editingPayslip={editingPayslip}

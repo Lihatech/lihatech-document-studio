@@ -1,0 +1,23 @@
+.loi-pages{display:flex;flex-direction:column;gap:32px}
+.loi-page{position:relative;width:800px;height:1130px;box-sizing:border-box;padding:40px 57px 74px;background:white;color:#000;font:15.45px/1.15 'Times New Roman',Times,serif;box-shadow:0 4px 16px #0002;flex-shrink:0}
+.loi-content{position:relative;z-index:1}
+.loi-page p{margin:0 0 9.4px;white-space:pre-line}
+.loi-header{height:83px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start}
+.loi-header img{width:230px;height:76px;object-fit:contain}
+.loi-header strong{font-size:13.4px}.loi-header p{font-size:11.4px;margin-top:6.7px;color:#334155}
+.loi-watermark{position:absolute;top:309px;left:184px;width:430px;height:430px;object-fit:contain}
+.loi-page .loi-title{font-size:18.8px;font-weight:bold;text-align:center;margin-bottom:6.7px}
+.loi-page .loi-subtitle{text-align:center;margin-bottom:10.7px}
+.loi-page .loi-meta,.loi-page .loi-recipient{margin-bottom:10.7px}
+.loi-recipient,.loi-subject,.loi-signatory{font-weight:bold}
+.loi-page .loi-subject{margin-bottom:13.4px}
+.loi-page .loi-heading{font-weight:bold;font-size:14.1px;margin:6.7px 0 9.4px}
+.loi-page .loi-signatory{margin-bottom:4px}
+.loi-list{display:flex;margin-left:24px!important}.loi-marker{width:24px;flex-shrink:0}
+.loi-table{width:100%;border-collapse:collapse;margin-bottom:10.7px;font:inherit}
+.loi-table td,.loi-table th{border:.7px solid #aaa;padding:5.4px 8px;text-align:left;vertical-align:top}
+.loi-table td:first-child,.loi-table th:first-child{width:31%}.loi-table th{background:#eef2f6;font-weight:bold}
+.loi-signature-area{height:70px;position:relative;margin-bottom:5.4px}.loi-signature{position:absolute;left:0;top:0;width:161px;height:59px;object-fit:contain}.loi-stamp{position:absolute;left:141px;top:-13px;width:87px;height:87px;object-fit:contain}
+.loi-footer{position:absolute;bottom:32px;left:57px;right:57px;border-top:1px solid #cbd5e1;padding-top:6.7px;font-size:9.4px;color:#475569}
+.loi-page .loi-footer p{margin:0}.loi-footer div{display:flex;justify-content:space-between;margin-top:4px}
+@media print{.loi-pages{gap:0}.loi-page{box-shadow:none;page-break-after:always}.loi-page:last-child{page-break-after:auto}}

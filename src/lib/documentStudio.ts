@@ -3,10 +3,26 @@ import { auth } from './firebase';
 import type { Certificate, Client, CompanySettings, Course, Invoice, Letter, Payslip, RecentActivity } from '../types';
 
 export interface EmployeeProfile {
+  sourceOfferId?: string;
+  personnelType?: 'employee' | 'intern'; studentId?: string; endDate?: string;
+  address?: string; stipend?: string; duration?: string; mode?: string; employmentType?: string;
+  dob?: string; parentName?: string; aadhaar?: string; reportingTo?: string;
+  probation?: string; workingDays?: string; workingHours?: string; noticePeriod?: string;
+  annualCTC?: number; employerPF?: number; employerESIC?: number; otherBenefits?: number;
+  specialAllowance?: number; otherAllowance?: number;
+  salaryAutoBasic?: boolean; salaryAutoHra?: boolean; salaryAutoSpecial?: boolean;
+  skillCategory?: string; reportingInstructions?: string; noStipend?: boolean; addressTo?: 'college' | 'candidate';
   employeeId: string; employeeName: string; designation: string; department: string;
   pan: string; dateOfJoining: string; bankAccName: string; location: string;
   pfAccountNumber: string; uan: string; daysInMonth: number; effectiveWorkDays: number;
   lop: number; basicSalary: number; hra: number; allowances: number; pf: number; professionalTax: number;
+}
+
+export async function reserveStudioIdentifier(kind: 'employee' | 'letter' | 'payslip'): Promise<string> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { data, error } = await supabase.rpc('reserve_studio_identifier', { p_kind: kind });
+  if (error) throw error;
+  return data as string;
 }
 export interface StudioData {
   settings: CompanySettings;

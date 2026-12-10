@@ -1,3 +1,4 @@
+import { getLetterReference } from '../../utils/letterReference';
 import React from 'react';
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { Letter, CompanySettings } from '../../types';
@@ -313,7 +314,7 @@ interface InternshipOfferLetterPDFProps {
 }
 
 export default function InternshipOfferLetterPDF({ letter, settings }: InternshipOfferLetterPDFProps) {
-  const referenceId = letter.referenceNo || `LT/HR/${new Date(letter.startDate || letter.issueDate || Date.now()).getFullYear()}/${letter.id.slice(-4).toUpperCase()}`;
+  const referenceId = getLetterReference(letter);
   
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -368,7 +369,7 @@ export default function InternshipOfferLetterPDF({ letter, settings }: Internshi
   const HeaderSubPage = () => (
     <View style={styles.simplifiedHeader}>
       <Text style={styles.simplifiedHeaderLeft}>{settings.name}</Text>
-      <Text style={styles.simplifiedHeaderRight}>Ref: {referenceId}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
+      <Text style={styles.simplifiedHeaderRight}>Ref: {referenceId}{letter.employeeId ? '\nEmployee ID: ' + letter.employeeId : ''}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
     </View>
   );
 
@@ -395,7 +396,7 @@ export default function InternshipOfferLetterPDF({ letter, settings }: Internshi
           <View style={styles.metaSection}>
             <Text>
               <Text style={styles.metaLabel}>Ref No: </Text>
-              <Text style={styles.metaValue}>{referenceId}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
+              <Text style={styles.metaValue}>{referenceId}{letter.employeeId ? '\nEmployee ID: ' + letter.employeeId : ''}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
             </Text>
             <Text>
               <Text style={styles.metaLabel}>Date: </Text>

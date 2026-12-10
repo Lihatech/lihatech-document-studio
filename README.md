@@ -10,18 +10,44 @@ View your app in AI Studio: https://ai.studio/apps/d429c553-12a3-4e9c-9f68-2f6ea
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
+**Prerequisites:** Node.js; Python 3 for the LMS API. Local development uses your configured Firebase and Supabase projects and needs an internet connection.
 
+1. Fill the frontend settings using [.env.example](.env.example). Copy it to `.env.development.local` if that file does not already exist; otherwise paste the settings into the existing file. This file overrides `.env.local` during development. Required values are the four Firebase web app settings, the Supabase URL, and a public publishable key (or legacy anon key). Set your allowed admin domain or exact emails too.
+2. Enable Firebase Google sign-in, authorize `localhost`, connect Firebase authentication to Supabase, apply the database migrations, and provision your admin account as described in **Supabase configuration** below. Environment settings alone do not create the database or grant admin access.
+3. From this project directory, run:
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+   ```powershell
+   npm install
+   npm run dev
+   ```
+
+4. Open http://localhost:3000. Sign in, then open **Documents → Letters → Letter of Intent → Create letter**. Restart Vite after changing environment settings.
+
+For the full LMS, also fill [backend/.env.example](backend/.env.example) into `backend/.env` and start the API in a second terminal using the commands below. Required server settings are the Firebase project ID and service-account credentials, the Supabase URL, and a server secret/service-role key. Calendar credentials are only needed for mock interviews, and SMTP credentials are only needed for certificate email delivery. Letter creation and PDF downloads do not need those optional integrations.
+
+`GEMINI_API_KEY` and `APP_URL` are not used by the current application. Keep server secrets in `backend/.env`; `VITE_*` values are exposed to the browser.
+
+## Employee IDs, salary components, and document references
+
+### Bulk letters
+
+Open **Documents → Letters → select a letter type → Bulk generation**. Download that type's Excel or CSV template, fill one person per row, and upload the first worksheet (up to 200 people / 5 MB). Use ISO dates (`YYYY-MM-DD`) or actual Excel date cells. For internships, enter a whole monthly stipend, or set **No Stipend** to **Yes** and leave the stipend empty. The optional **Employee ID** column reuses an existing People profile. New offer candidates receive an employee ID only when their accepted offer is saved as a People profile.
+
+Review row errors and previews before saving. Default issue date, authorized signatory, and stamp choice can be overridden per row. Saving issues all letters in one registry transaction and assigns document references. **Download PDFs (ZIP)** then exports one PDF per person. Offer PDFs can be downloaded before employee IDs are assigned. A failed PDF export can be retried without issuing the letters again. The importer and workflow checks are `npx tsx tests/bulkInternshipLetters.ts` and `node tests/personnel_workflow.mjs`.
+
+Apply `supabase/migrations/20261208000000_personnel_ids_and_document_references.sql` after the existing migrations to enable personnel IDs and letter/payslip references. The database allocates `TL-101`, `TL-102`, etc. for new employees and interns, and separate yearly references such as `TL-LET-2026-0001` and `TL-PAY-2026-0001`. IDs are assigned when saved, are protected against concurrent allocation, and are not reused after archiving. Existing invoice and certificate numbering stays in place; old document references remain readable.
+
+Apply **`supabase/migrations/20261209000000_people_from_accepted_offers.sql`** after the ID/reference migration. It stops automatic People creation from job offers, internship offers, and letters of intent, preserves existing profiles, and prevents the same offer creating multiple profiles.
+
+After acceptance, open **Documents → People → Add / manage people → New Profile**. Choose **Create manually**, or **From offer letter → Select accepted offer** to populate the form from a saved job/internship offer. Review and edit the details, then save to assign the employee/intern ID. Offers already linked to People are excluded. The profile stores its source offer; later offer revisions do not overwrite the reviewed People details. Select saved People by name or ID in letters, payslips, and certificates to fill their details. For a monthly payslip range, create or select a saved profile first.
+
+For new job offers, monthly gross equals monthly CTC less employer costs. Automatic Basic is 50% of monthly gross; HRA is 40% of Basic; Special Allowance is the remaining balance. Every amount can be edited, and each automatic component can be restored separately. These percentages are company defaults; statutory contributions and HRA tax exemption are separate calculations. Employer costs stay separate from employee payroll deductions. Negative or unbalanced component totals are rejected in both the editor and database.
+
+Checks: `npx tsx tests/compensation.ts`, `npx tsx tests/offerProfile.ts`, `node tests/letterOfIntent.mjs`, `node tests/personnel_workflow.mjs --people-only`, `npm run lint`, and `npm run build`. `node tests/personnel_database.mjs` runs the registry migrations and SQL checks in temporary PGlite, testing the original migration before the accepted-offer change and the new lifecycle afterward. Set `PGLITE_MODULE` to an installed PGlite `dist/index.js` to use that standalone runner. Fixtures are rolled back; no live data is used.
 
 ## Admin routes
 
-- `/` or `/lms` — LMS admin overview using local demo data
+- `/` or `/lms` — LMS admin overview
 - `/students` — student accounts, batch assignment, access, progress, and notes operations
 - `/batches` — cohort dates, courses, instructors, membership, and progress operations
 - `/courses` — course, lesson, video, syllabus, project, and publishing operations
@@ -52,7 +78,7 @@ The frontend API helper lives in `src/lib/lmsApi.ts` and attaches the current Fi
 
 3. Fill in `backend/.env` with the Firebase project ID, a path to a Firebase service-account JSON stored outside the repository, the Supabase project URL and secret key, and the frontend origin. Never put these server credentials in a `VITE_*` variable or commit them.
 4. Start the API with `uvicorn main:app --reload --port 8000`.
-5. In the frontend `.env.local`, set `VITE_LMS_API_BASE_URL="http://localhost:8000/api"` and restart Vite.
+5. In the frontend `.env.development.local`, leave `VITE_LMS_API_BASE_URL=""` to use Vite's `/api` proxy, or set it to `"http://localhost:8000/api"`. Restart Vite after changing it.
 
 The team page creates a pending invitation without sending email. Share the app URL yourself. The invitee signs in with Google using the exact invited email; FastAPI verifies the Firebase ID token and atomically creates their active staff profile. Invites expire after seven days. Owners can invite admins or instructors; admins can invite instructors.
 

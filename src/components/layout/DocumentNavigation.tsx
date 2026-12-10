@@ -1,9 +1,11 @@
 import { NotificationBadge } from '../lms/StudentNotifications';
+import { LETTER_TYPES, letterTypeFromPath, letterHistoryPath } from '../../utils/letterTypes';
 import type { ComponentProps, MouseEvent } from 'react';
-import { ArrowLeft, Award, ChevronRight, FileText, LayoutGrid, Mail, Receipt, Settings } from 'lucide-react';
+import { ArrowLeft, Award, ChevronRight, FileText, LayoutGrid, Mail, Receipt, Settings, Users } from 'lucide-react';
 
 export const documentSections = [
   { path: '/documents', label: 'Overview', icon: LayoutGrid },
+  { path: '/people', label: 'People', icon: Users },
   { path: '/document-requests', label: 'Student requests', icon: FileText },
   { path: '/invoice/old', label: 'Invoices', icon: FileText, base: '/invoice' },
   { path: '/certificate/old', label: 'Certificates', icon: Award, base: '/certificate' },
@@ -20,6 +22,8 @@ export function getDocumentBackLink(path: string) {
   const section = getDocumentSection(path);
   if (!section) return null;
   if (path === '/documents') return { path: '/', label: 'Back to LMS overview' };
+  const letterType = letterTypeFromPath(path);
+  if (path.startsWith('/letter/') && letterType && !path.startsWith('/letter/old/')) return { path: letterHistoryPath(letterType), label: `Back to ${letterType.toLowerCase()}` };
   if (section.base && path !== section.path) return { path: section.path, label: `Back to ${section.label.toLowerCase()}` };
   return { path: '/documents', label: 'Back to Documents' };
 }
@@ -38,7 +42,7 @@ export default function DocumentNavigation({ path, navigate, editing = false }: 
   const section = getDocumentSection(path);
   const back = getDocumentBackLink(path);
   if (!section || !back) return null;
-  const action = path.endsWith('/new') ? (editing ? 'Edit' : 'Create') : path.endsWith('/bulk') ? 'Bulk generation' : null;
+  const action = path.startsWith('/letter/old/') ? LETTER_TYPES.find(item => item.type === letterTypeFromPath(path))?.type : (path.endsWith('/new') || path.includes('/letter/new/')) ? (editing ? 'Edit' : 'Create') : (path.endsWith('/bulk') || path.includes('/letter/bulk/')) ? 'Bulk generation' : null;
   return <div className="document-navigation mb-6 space-y-4 print:hidden">
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <nav aria-label="Breadcrumb" className="text-xs font-medium text-slate-600 dark:text-slate-300">

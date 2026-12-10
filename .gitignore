@@ -17,3 +17,5 @@ __pycache__/
 /mock-calendar-review.js
 /mock-calendar-review.css
 .venv/
+/.vercel/
+/tmp/

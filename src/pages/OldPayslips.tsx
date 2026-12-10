@@ -45,6 +45,7 @@ export default function OldPayslips({
       return (
         payslip.employeeName.toLowerCase().includes(query) ||
         payslip.employeeId.toLowerCase().includes(query) ||
+        (payslip.referenceNo || '').toLowerCase().includes(query) ||
         payslip.designation.toLowerCase().includes(query) ||
         payslip.department.toLowerCase().includes(query) ||
         payslip.monthAndYear.toLowerCase().includes(query)

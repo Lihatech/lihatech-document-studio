@@ -1,3 +1,5 @@
+import { getLetterReference } from '../../utils/letterReference';
+import { getLetterOfIntentParagraphs } from '../../utils/letterOfIntent';
 import React from 'react';
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { Letter, CompanySettings } from '../../types';
@@ -217,7 +219,7 @@ interface ExperienceLetterPDFProps {
 }
 
 export default function ExperienceLetterPDF({ letter, settings }: ExperienceLetterPDFProps) {
-  const referenceId = letter.referenceNo || `LT/HR/${new Date(letter.startDate || letter.issueDate || Date.now()).getFullYear()}/${letter.id.slice(-4).toUpperCase()}`;
+  const referenceId = getLetterReference(letter);
   
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -325,8 +327,8 @@ export default function ExperienceLetterPDF({ letter, settings }: ExperienceLett
           <View style={{ marginBottom: 20, lineHeight: 1.5 }}>
             <Text style={{ fontSize: 11, fontWeight: 'bold', marginBottom: 2 }}>{getPrefixedName(letter.candidateName)}</Text>
             <Text style={{ fontSize: 10, color: '#334155' }}>
-              <Text>Emp ID: </Text>
-              <Text style={{ color: '#000000', fontWeight: 'bold' }}>{referenceId}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
+              <Text>Reference: </Text>
+              <Text style={{ color: '#000000', fontWeight: 'bold' }}>{referenceId}{letter.employeeId ? '\nEmployee ID: ' + letter.employeeId : ''}{letter.studentId ? '\nStudent ID: '+letter.studentId : ''}</Text>
             </Text>
             <Text style={{ fontSize: 10, color: '#334155' }}>
               <Text>Designation: </Text>
@@ -337,14 +339,15 @@ export default function ExperienceLetterPDF({ letter, settings }: ExperienceLett
           {/* TO WHOMSOEVER IT MAY CONCERN */}
           <View style={{ alignItems: 'center', marginBottom: 20 }}>
             <Text style={{ fontSize: 12, fontWeight: 'bold', textDecoration: 'underline', letterSpacing: 0.5 }}>
-              TO WHOMSOEVER IT MAY CONCERN
+              {letter.letterType === 'Letter of Intent' ? 'LETTER OF INTENT' : 'TO WHOMSOEVER IT MAY CONCERN'}
             </Text>
           </View>
 
           {/* Letter Body paragraphs exactly like the image */}
           <View style={{ fontSize: 10.5, lineHeight: 1.6, color: '#000000' }}>
+            {letter.letterType === 'Letter of Intent' ? getLetterOfIntentParagraphs(letter, letter.companyName || settings.name).map((paragraph, index) => <Text key={index} style={[styles.paragraph, { marginBottom: 10 }]}>{paragraph}</Text>) : <>
             <Text style={[styles.paragraph, { marginBottom: 12 }]}>
-              This is to certify that <Text style={{ fontWeight: 'bold' }}>{getPrefixedName(letter.candidateName)}</Text>, Emp ID: <Text style={{ fontWeight: 'bold' }}>{referenceId}</Text> has been associated with our organization as <Text style={{ fontWeight: 'bold' }}>{letter.designation}</Text> for the period from <Text style={{ fontWeight: 'bold' }}>{formatDate(letter.startDate)}</Text> to <Text style={{ fontWeight: 'bold' }}>{letter.endDate ? formatDate(letter.endDate) : 'present'}</Text>.
+              This is to certify that <Text style={{ fontWeight: 'bold' }}>{getPrefixedName(letter.candidateName)}</Text>{letter.employeeId ? `, Employee ID: ${letter.employeeId},` : ''} has been associated with our organization as <Text style={{ fontWeight: 'bold' }}>{letter.designation}</Text> for the period from <Text style={{ fontWeight: 'bold' }}>{formatDate(letter.startDate)}</Text> to <Text style={{ fontWeight: 'bold' }}>{letter.endDate ? formatDate(letter.endDate) : 'present'}</Text>.
             </Text>
             
             <Text style={[styles.paragraph, { marginBottom: 12 }]}>
@@ -358,6 +361,7 @@ export default function ExperienceLetterPDF({ letter, settings }: ExperienceLett
             <Text style={[styles.paragraph, { marginBottom: 12 }]}>
               We wish {pronouns.object} success in {pronouns.possessiveAdjective} future assignments.
             </Text>
+            </>}
           </View>
 
           {/* Signoff block matching the image */}
