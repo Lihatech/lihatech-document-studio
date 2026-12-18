@@ -414,12 +414,7 @@ export default function InternshipOfferLetterPDF({ letter, settings }: Internshi
                   candidateAddressLines.map((line, idx) => (
                     <Text key={idx} style={styles.candidateAddressLine}>{line}</Text>
                   ))
-                ) : (
-                  <>
-                    <Text style={styles.candidateAddressPlaceholder}>[Address Line 1]</Text>
-                    <Text style={styles.candidateAddressPlaceholder}>[Address Line 2]</Text>
-                  </>
-                )}
+                ) : null}
                 {letter.location?.trim() ? (
                   <Text style={styles.candidateAddressLine}>{letter.location}</Text>
                 ) : null}
@@ -481,6 +476,10 @@ export default function InternshipOfferLetterPDF({ letter, settings }: Internshi
                 <Text style={styles.internshipBulletSign}>• </Text>
                 <Text style={styles.internshipBulletText}>Location: <Text style={{ fontWeight: 'bold' }}>{letter.location || ''}</Text></Text>
               </View>
+              {letter.mode?.trim() && <View style={styles.internshipBulletRow}>
+                <Text style={styles.internshipBulletSign}>• </Text>
+                <Text style={styles.internshipBulletText}>Mode: <Text style={{ fontWeight: 'bold' }}>{letter.mode}</Text></Text>
+              </View>}
             </View>
 
             <Text style={styles.paragraph}>
@@ -508,7 +507,7 @@ export default function InternshipOfferLetterPDF({ letter, settings }: Internshi
               
               <View style={{ marginTop: 4 }}>
                 <Text style={{ fontSize: 9.5, fontWeight: 'bold', color: '#0f172a' }}>Director {settings.name}</Text>
-                <Text style={{ fontSize: 8, color: '#64748b', marginTop: 1 }}>Business Development | Client Relations</Text>
+                <Text style={{ fontSize: 8, color: '#64748b', marginTop: 1 }}>Business Development</Text>
               </View>
             </View>
           </View>
@@ -621,9 +620,7 @@ export default function InternshipOfferLetterPDF({ letter, settings }: Internshi
           </View>
         </View>
         
-        <Text style={styles.defaultComputerGeneratedText}>
-          This is a computer-generated document on official letterhead of {settings.name}. All contents are confidential and property of {settings.name} Solutions Private Limited.
-        </Text>
+        <Text style={styles.defaultComputerGeneratedText}>Digitally generated via TechLiha HR Portal.</Text>
         <Footer pageNumber={2} totalPages={2} />
       </Page>
     </Document>

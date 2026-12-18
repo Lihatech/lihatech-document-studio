@@ -4,11 +4,11 @@ import type { EmployeeProfile } from '../lib/documentStudio';
 import { getOfferSalaryBreakdown } from './compensation';
 import { INTENT_DEFAULTS } from './letterOfIntent';
 
-export const INTERNSHIP_HEADERS = ['Candidate Name', 'Designation', 'Department', 'Start Date', 'End Date', 'Duration', 'Location', 'Stipend', 'No Stipend', 'Employee ID', 'Student ID', 'College Name / Address', 'Address To', 'Mode', 'Probation', 'Notice Period', 'Reporting Instructions', 'Issue Date', 'Authorized Signatory', 'Include Stamp'];
+export const INTERNSHIP_HEADERS = ['Candidate Name', 'Designation', 'Department', 'Start Date', 'End Date', 'Duration', 'Location', 'Stipend', 'No Stipend', 'Employee ID', 'Student ID', 'College Name / Address', 'Address To', 'Mode', 'Probation', 'Notice Period', 'Reporting Instructions', 'Issue Date', 'Authorized Signatory', 'Include Stamp', 'Include Signature'];
 export function letterImportHeaders(type: Letter['letterType']) {
   if (type === 'Internship Offer') return INTERNSHIP_HEADERS;
   const common=['Candidate Name','Employee ID','Designation','Department','Start Date'];
-  const ending=['Issue Date','Authorized Signatory','Include Stamp'];
+  const ending=['Issue Date','Authorized Signatory','Include Stamp','Include Signature'];
   if (type === 'Job Offer') return [...common,'Annual Salary','Basic Monthly','HRA Monthly','Special Allowance Monthly','Other Allowance Monthly','Employer PF Monthly','Employer ESIC Monthly','Other Benefits Monthly','Location','Employment Type','Address','Date of Birth','Parent Name','Aadhaar','UAN ESIC','Skill Category','Reporting To','Probation','Working Days','Working Hours','Notice Period',...ending];
   if (type === 'Letter of Intent') return ['Candidate Name','Employee ID','Designation','Greeting Name','Duration','Start Date','Location','Acceptance Deadline','Acceptance Time','Signatory Designation',...ending];
   return [...common,'End Date',...(type === 'Experience Certificate' ? ['Conduct Statement'] : []),...ending];
@@ -85,6 +85,7 @@ export function parseInternshipRows(table: unknown[][], defaults: Partial<Letter
       reportingInstructions:text('Reporting Instructions') || profile?.reportingInstructions || defaults.reportingInstructions || '',
       stipend,noStipend,authorizedSignatory:text('Authorized Signatory') || defaults.authorizedSignatory || '',
       includeStamp:bool('Include Stamp',defaults.includeStamp ?? true),
+      includeSignature:bool('Include Signature',defaults.includeSignature ?? true),
     };
     if (!candidateName) errors.push('Candidate Name is required.');
     if (!letter.designation.trim()) errors.push('Designation is required.');

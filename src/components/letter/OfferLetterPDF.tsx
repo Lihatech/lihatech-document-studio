@@ -13,7 +13,7 @@ interface OfferLetterPDFProps {
 }
 
 export default function OfferLetterPDF({ letter, settings }: OfferLetterPDFProps) {
-  settings = { ...settings, ...LETTER_CONTACT, stampUrl: letter.includeStamp === false ? '' : settings.stampUrl };
+  settings = { ...settings, ...LETTER_CONTACT, stampUrl: letter.includeStamp === false ? '' : settings.stampUrl, signatureUrl: letter.includeSignature === false ? '' : settings.signatureUrl };
   if (letter.letterType === 'Letter of Intent') return <LetterOfIntentPDF letter={letter} settings={settings}/>;
   if (letter.letterType === 'Job Offer') {
     return <JobOfferLetterPDF letter={letter} settings={settings} />;

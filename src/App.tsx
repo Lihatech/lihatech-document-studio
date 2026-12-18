@@ -322,8 +322,13 @@ export default function App() {
     db.invoices.some(item => item.id === row.id) ? 'invoice_updated' : 'invoice_created', `Invoice ${row.invoiceNumber} saved for ${row.clientName}`);
   const handleSaveCertificate = (row: Certificate) => saveDocument('certificates', row, '/certificate/old',
     db.certificates.some(item => item.id === row.id) ? 'certificate_updated' : 'certificate_created', `Certificate ${row.certificateId} saved for ${row.candidateName}`);
-  const handleSaveLetter = (row: Letter) => saveDocument('letters', row, letterHistoryPath(row.letterType),
+  const [savedLetterPreviewId, setSavedLetterPreviewId] = useState<string | null>(null);
+  const handleSaveLetter = async (row: Letter) => {
+    const saved = await saveDocument('letters', row, letterHistoryPath(row.letterType),
     db.letters.some(item => item.id === row.id) ? 'letter_updated' : 'letter_created', `${row.letterType} saved for ${row.candidateName}`);
+    if (saved && !row.requestId) setSavedLetterPreviewId(row.id);
+    return saved;
+  };
   const handleSaveBulkInternshipLetters = (rows: Letter[]) => {
     if (!rows.length || rows.length > 200 || rows.some(row => !LETTER_TYPES.some(item => item.type === row.letterType))) return Promise.resolve(false);
     const ids=new Set(rows.map(row=>row.id));
@@ -353,7 +358,7 @@ export default function App() {
   const handleDeleteInvoice = (ids: string | string[]) => archiveDocuments('invoices', ids, 'invoice_updated');
   const handleBulkDeleteInvoices = handleDeleteInvoice;
   const handleDeleteCertificate = (ids: string | string[]) => archiveDocuments('certificates', ids, 'certificate_updated');
-  const handleDeleteLetter = (id: string) => archiveDocuments('letters', id, 'letter_updated');
+  const handleDeleteLetter = (ids: string | string[]) => archiveDocuments('letters', ids, 'letter_updated');
   const handleDeletePayslip = (id: string) => archiveDocuments('payslips', id, 'payslip_updated');
   const handleEditInvoiceTrigger = (row: Invoice) => { setEditingInvoice(row); navigate('/invoice/new'); };
   const handleEditCertificateTrigger = (row: Certificate) => { setEditingCertificate(row); navigate('/certificate/new'); };
@@ -536,10 +541,12 @@ export default function App() {
             />
           )}
 
-          {path.startsWith('/letter/bulk/') && letterTypeFromPath(path) && <BulkInternshipLetters key={path} letterType={letterTypeFromPath(path)} settings={db.settings} employees={db.employees} existingLetters={db.letters} onSaveLetters={handleSaveBulkInternshipLetters} />}
+          {path.startsWith('/letter/bulk/') && letterTypeFromPath(path) && <BulkInternshipLetters navigate={navigate} key={path} letterType={letterTypeFromPath(path)} settings={db.settings} employees={db.employees} existingLetters={db.letters} onSaveLetters={handleSaveBulkInternshipLetters} />}
 
           {(path === '/letter/old' || (path.startsWith('/letter/old/') && letterTypeFromPath(path)) || (path === '/letter/new' && !editingLetter) || path === '/letter/bulk') && (
             <OldLetters
+              previewId={savedLetterPreviewId}
+              onPreviewHandled={() => setSavedLetterPreviewId(null)}
               key={path}
               letterType={letterTypeFromPath(path)}
               letters={db.letters}

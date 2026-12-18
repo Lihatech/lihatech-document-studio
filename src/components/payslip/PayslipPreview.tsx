@@ -172,76 +172,49 @@ export default function PayslipPreview({ payslip, settings, onClose, showActions
   };
 
   const money = (value: number) => value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const reference = payslip.referenceNo || (payslip.id.startsWith('temp') ? 'Assigned when saved' : `TL-PAY-${payslip.id.slice(-8).toUpperCase()}`);
   const employeeDetails = [
     ['Employee name', payslip.employeeName], ['Employee ID', payslip.employeeId],
-    ['Designation', payslip.designation], ['Date of joining', formatDate(payslip.dateOfJoining)],
-    ['Department', payslip.department], ['Payment date', formatDate(payslip.paymentDate)],
-    ['Work location', payslip.location], ['PAN', payslip.pan],
-    ['Bank account / bank', payslip.bankAccName], ['UAN', payslip.uan],
-    ['PF account number', payslip.pfAccountNumber],
+    ['Designation', payslip.designation], ['Joining date', formatDate(payslip.dateOfJoining)],
+    ['Department', payslip.department], ['Location', payslip.location],
+    ['PAN', payslip.pan], ['Bank details', payslip.bankAccName],
+    ['PF account number', payslip.pfAccountNumber], ['UAN', payslip.uan],
+    ['No. of working days', payslip.effectiveWorkDays], ['LOP', payslip.lop],
   ];
   const earnings: [string, number][] = [['Basic salary', basic], ['House rent allowance', hra], ['Allowances', allowances], ...(bonus ? [['Bonus / incentives', bonus] as [string, number]] : [])];
   const deductionRows: [string, number][] = [['Provident fund', pf], ['Professional tax', pt], ...(deductions ? [['Other deductions', deductions] as [string, number]] : [])];
-
+  const cell: React.CSSProperties = { border: '1px solid #333', padding: '5px 9px', verticalAlign: 'middle', overflowWrap: 'anywhere', fontSize: 14, fontFamily: 'Arial, sans-serif', lineHeight: 1.35 };
+  const amountCell: React.CSSProperties = { ...cell, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' };
   const renderPayslipContent = () => (
-    <div style={{ width: 800, minHeight: 1130, boxSizing: 'border-box', padding: '48px 48px 32px', background: '#fff', color: '#182630', fontFamily: 'Arial, sans-serif', fontSize: 13, lineHeight: 1.5, display: 'flex', flexDirection: 'column' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', gap: 28, paddingBottom: 24, borderBottom: '2px solid #193b4a' }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {settings.logoUrl && <img src={settings.logoUrl} alt="" referrerPolicy="no-referrer" style={{ maxWidth: 160, height: 48, objectFit: 'contain', objectPosition: 'left', marginBottom: 12 }}/>}
-          <div style={{ fontSize: 21, fontWeight: 700, color: '#193b4a' }}>{settings.name}</div>
-          {formatAddress(settings.address).map((line, index) => <div key={index} style={{ color: '#586772', fontSize: 11, marginTop: 3 }}>{line}</div>)}
-          <div style={{ color: '#586772', fontSize: 11, marginTop: 6 }}>{settings.email} · {settings.website}</div>
-        </div>
-        <div style={{ textAlign: 'right', maxWidth: 240, overflowWrap: 'anywhere' }}>
-          <h1 style={{ margin: '0 0 8px', fontSize: 25, letterSpacing: 2, fontWeight: 700 }}>PAYSLIP</h1>
-          <div style={{ color: '#586772', fontSize: 11 }}>Pay period</div>
-          <div style={{ fontSize: 16, fontWeight: 700 }}>{payslip.monthAndYear}</div>
-          <div style={{ marginTop: 14, fontSize: 10, color: '#586772' }}>Document reference</div>
-          <div style={{ fontSize: 11 }}>{reference}</div>
-        </div>
-      </header>
-      <section style={{ marginTop: 26 }}>
-        <h2 style={{ fontSize: 11, letterSpacing: 1.3, color: '#193b4a', margin: '0 0 14px', fontWeight: 700 }}>EMPLOYEE DETAILS</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 28, rowGap: 12 }}>
-          {employeeDetails.map(([label, value]) => <div key={label} style={{ display: 'grid', gridTemplateColumns: '112px minmax(0,1fr)', gap: 8, overflowWrap: 'anywhere' }}>
-            <span style={{ fontSize: 11, color: '#586772' }}>{label}</span>
-            <span style={{ fontSize: 12, fontWeight: label === 'Employee name' ? 700 : 400 }}>{value || '—'}</span>
-          </div>)}
-        </div>
-      </section>
-      <section style={{ margin: '24px 0', padding: '14px 18px', border: '1px solid #dce3e7', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', background: '#f7f9fa' }}>
-        {[['Days in month', payslip.daysInMonth], ['Paid days', payslip.effectiveWorkDays], ['Loss of pay days', payslip.lop]].map(([label, value]) => <div key={label} style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 10, color: '#586772' }}>{label}</div><div style={{ fontSize: 17, fontWeight: 700, marginTop: 3 }}>{value ?? '—'}</div>
-        </div>)}
-      </section>
-      <section style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: '1px solid #cbd5dc' }}>
-        {[{ title: 'EARNINGS', rows: earnings, total: grossSalary, totalLabel: 'Gross earnings (A)' }, { title: 'DEDUCTIONS', rows: deductionRows, total: totalDeductions, totalLabel: 'Total deductions (B)' }].map((group, index) => <div key={group.title} style={{ display: 'flex', flexDirection: 'column', borderLeft: index ? '1px solid #cbd5dc' : undefined }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', background: '#f0f4f6', borderBottom: '1px solid #cbd5dc', fontSize: 11, fontWeight: 700 }}>
-            <span>{group.title}</span><span>AMOUNT (₹)</span>
-          </div>
-          <div style={{ padding: '8px 16px', minHeight: 160, flex: 1 }}>
-            {group.rows.map(([label, value]) => <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid #edf0f2', fontSize: 12 }}>
-              <span>{label}</span><span style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{money(value)}</span>
-            </div>)}
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '13px 16px', borderTop: '1px solid #cbd5dc', fontSize: 12, fontWeight: 700 }}>
-            <span>{group.totalLabel}</span><span style={{ whiteSpace: 'nowrap' }}>{money(group.total)}</span>
-          </div>
-        </div>)}
-      </section>
-      <section style={{ marginTop: 24, borderTop: '2px solid #193b4a', borderBottom: '1px solid #cbd5dc', padding: '18px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
-          <div><h2 style={{ fontSize: 12, margin: 0, fontWeight: 700 }}>NET PAYABLE</h2><div style={{ fontSize: 11, color: '#586772', marginTop: 3 }}>Gross earnings (A) − Total deductions (B)</div></div>
-          <div style={{ fontSize: 16, color: '#193b4a', fontWeight: 600, whiteSpace: 'nowrap' }}>₹ {money(netSalary)}</div>
-        </div>
-        <div style={{ marginTop: 14, fontSize: 11, color: '#586772' }}>Amount in words</div>
-        <div style={{ fontSize: 12, marginTop: 3 }}>{amountToWords(Math.round(netSalary))} Rupees Only</div>
-      </section>
-      <footer style={{ marginTop: 'auto', paddingTop: 28, color: '#687780', fontSize: 10 }}>
-        <div style={{ borderTop: '1px solid #dce3e7', paddingTop: 12, display: 'flex', justifyContent: 'space-between' }}><span>Confidential · For the named employee</span><span>Page 1 of 1</span></div>
-        <p style={{ margin: '8px 0 0', textAlign: 'center' }}>This payslip is electronically generated and does not require a physical signature.</p>
-      </footer>
+    <div style={{ width: 800, minHeight: 1130, boxSizing: 'border-box', padding: '40px 34px', background: '#fff', color: '#111', fontFamily: 'Arial, sans-serif', fontSize: 14, lineHeight: 1.35 }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 'inherit', fontFamily: 'inherit' }}>
+        <colgroup><col style={{ width: '27%' }}/><col style={{ width: '23%' }}/><col style={{ width: '27%' }}/><col style={{ width: '23%' }}/></colgroup>
+        <tbody>
+          <tr>
+            <td style={{ ...cell, textAlign: 'center', padding: 12 }}>
+              {settings.logoUrl ? <img src={settings.logoUrl} alt="TechLiha" referrerPolicy="no-referrer" style={{ width: 150, maxWidth: '100%', height: 54, objectFit: 'contain', display: 'block', margin: '0 auto' }}/> : <strong>TechLiha</strong>}
+            </td>
+            <td colSpan={3} style={{ ...cell, textAlign: 'center', padding: '10px 12px' }}>
+              <div style={{ fontWeight: 700 }}>TECHLIHA SOLUTION</div>
+              <div style={{ marginTop: 4 }}>{settings.address?.trim() || '2nd Floor, DRS Towers, Jawahar Nagar, Kolhapur, Maharashtra'}</div>
+              <div style={{ marginTop: 4 }}>Email: info@lihatech.com | Web: www.lihatech.com</div>
+            </td>
+          </tr>
+          <tr><th colSpan={4} style={{ ...cell, textAlign: 'center', background: '#f3f3f3', fontWeight: 700 }}>Payslip - {payslip.monthAndYear}</th></tr>
+          {Array.from({ length: employeeDetails.length / 2 }, (_, index) => {
+            const left = employeeDetails[index * 2], right = employeeDetails[index * 2 + 1];
+            return <tr key={index}><td style={cell}>{left[0]}</td><td style={cell}>{left[1] ?? '-'}</td><td style={cell}>{right[0]}</td><td style={cell}>{right[1] || (right[1] === 0 ? 0 : '-')}</td></tr>;
+          })}
+          <tr><th style={{ ...cell, textAlign: 'left', background: '#f3f3f3' }}>Earnings</th><th style={{ ...amountCell, background: '#f3f3f3' }}>Amount (₹)</th><th style={{ ...cell, textAlign: 'left', background: '#f3f3f3' }}>Deductions</th><th style={{ ...amountCell, background: '#f3f3f3' }}>Amount (₹)</th></tr>
+          {Array.from({ length: Math.max(earnings.length, deductionRows.length) }, (_, index) => {
+            const earning = earnings[index], deduction = deductionRows[index];
+            return <tr key={index}><td style={cell}>{earning?.[0] || '\u00a0'}</td><td style={amountCell}>{earning ? money(earning[1]) : ''}</td><td style={cell}>{deduction?.[0] || '\u00a0'}</td><td style={amountCell}>{deduction ? money(deduction[1]) : ''}</td></tr>;
+          })}
+          <tr style={{ fontWeight: 700 }}><td style={cell}>Gross salary</td><td style={amountCell}>{money(grossSalary)}</td><td style={cell}>Total deductions</td><td style={amountCell}>{money(totalDeductions)}</td></tr>
+          <tr style={{ fontWeight: 700 }}><td style={cell}>Net salary</td><td colSpan={3} style={amountCell}>₹ {money(netSalary)}</td></tr>
+          <tr><td colSpan={4} style={cell}>Amount in words: {amountToWords(netSalary)}</td></tr>
+          <tr><td colSpan={4} style={{ ...cell, textAlign: 'center', padding: '7px 9px' }}>This is a system-generated payslip and does not require a signature.</td></tr>
+        </tbody>
+      </table>
     </div>
   );
 

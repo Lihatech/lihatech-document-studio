@@ -265,6 +265,34 @@ body {
     outline-offset: 3px;
   }
   .studio-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  #old-letters-dashboard > div:first-child:has(h1) {
+    padding: 1.75rem;
+    border-radius: 1.25rem;
+    background: linear-gradient(120deg, #f0f9ff, #fff 70%);
+    border: 1px solid #dbe8f1;
+  }
+  #old-letters-dashboard article {
+    border-color: #dbe5ed;
+    box-shadow: 0 4px 18px -8px rgb(15 45 65 / 15%);
+  }
+  #old-letters-dashboard .studio-button {
+    min-height: 2.75rem;
+    border-radius: .75rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  #old-letters-dashboard input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #075985;
+  }
+  .dark #old-letters-dashboard > div:first-child:has(h1) {
+    background: linear-gradient(120deg, #102e43, #0f172a);
+    border-color: #334155;
+  }
+  .dark #old-letters-dashboard article { border-color: #334155; }
   .studio-link {
     display: inline-flex;
     min-height: 44px;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import JSZip from 'jszip';
 import { pdf } from '@react-pdf/renderer';
@@ -6,19 +6,24 @@ import { saveAs } from 'file-saver';
 import { Plus, Eye, Edit3, Trash2, Mail, FileSpreadsheet, ArrowLeft, ArrowRight, Download } from 'lucide-react';
 import { Letter, CompanySettings } from '../types';
 import { LETTER_TYPES } from '../utils/letterTypes';
+import { groupLetterHistory } from '../utils/letterHistory';
 import LetterPreview from '../components/letter/LetterPreview';
 import OfferLetterPDF from '../components/letter/OfferLetterPDF';
 
 interface OldLettersProps {
+  previewId?: string | null;
+  onPreviewHandled?: () => void;
   letterType?: Letter['letterType'];
   letters: Letter[];
   settings: CompanySettings;
   onEditLetter: (letter: Letter) => void;
-  onDeleteLetter: (id: string) => Promise<boolean>;
+  onDeleteLetter: (id: string | string[]) => Promise<boolean>;
   navigate: (path: string) => void;
 }
 
 export default function OldLetters({
+  previewId,
+  onPreviewHandled,
   letterType,
   letters,
   settings,
@@ -33,28 +38,66 @@ export default function OldLetters({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState('');
+  const [batchToDelete, setBatchToDelete] = useState<Letter[] | null>(null);
+  const [deletingBatch, setDeletingBatch] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deletingSingle, setDeletingSingle] = useState(false);
+
+  useEffect(() => {
+    const letter = letters.find(item => item.id === previewId);
+    if (letter) { setSelectedLetter(letter); onPreviewHandled?.(); }
+  }, [previewId, letters, onPreviewHandled]);
 
 
   const handleDelete = async (id: string) => {
-    if (await onDeleteLetter(id)) setConfirmDeleteId(null);
+    if (deletingSingle) return;
+    setDeletingSingle(true); setDeleteError('');
+    try {
+      if (await onDeleteLetter(id)) {
+        setConfirmDeleteId(null);
+        setSelectedIds(ids => ids.filter(value => value !== id));
+      } else setDeleteError('Could not delete this letter. Please retry.');
+    } catch { setDeleteError('Could not delete this letter. Please retry.'); }
+    finally { setDeletingSingle(false); }
+  };
+  const deleteBatch = async () => {
+    if (!batchToDelete || deletingBatch) return;
+    const ids = batchToDelete.map(letter => letter.id);
+    setDeletingBatch(true); setDeleteError('');
+    try {
+      if (await onDeleteLetter(ids)) {
+        setSelectedIds(selected => selected.filter(id => !ids.includes(id)));
+        setBatchToDelete(null);
+      } else setDeleteError('Could not delete the batch. Please retry.');
+    } catch { setDeleteError('Could not delete the batch. Please retry.'); }
+    finally { setDeletingBatch(false); }
   };
   const query = search.trim().toLowerCase();
   const category = LETTER_TYPES.find(item => item.type === letterType);
   const history = letters.filter(letter => letter.letterType === letterType);
-  const matches = history.filter(letter => [letter.candidateName, letter.employeeId, letter.referenceNo, letter.designation, letter.department].some(value => value?.toLowerCase().includes(query)))
-    .sort((a, b) => (b.createdAt || b.issueDate).localeCompare(a.createdAt || a.issueDate));
+  const entries = groupLetterHistory(history, query);
+  const matches = entries.flatMap(entry => entry.letters);
   const selected = matches.filter(letter => selectedIds.includes(letter.id));
-  const downloadSelected = async () => {
-    if (downloading || !selected.length) return;
+  const downloadPDF = async (letter: Letter) => {
+    if (downloading) return;
+    setDownloading(true); setDownloadError('');
+    try {
+      const blob = await pdf(<OfferLetterPDF letter={letter} settings={settings}/>).toBlob();
+      saveAs(blob, `${letter.referenceNo || 'Letter'}_${letter.candidateName}`.replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf');
+    } catch { setDownloadError('Could not download the PDF. Please retry.'); }
+    finally { setDownloading(false); }
+  };
+  const downloadLetters = async (download: Letter[], archiveName = `TechLiha_${letterType?.replace(/ /g, '_') || 'Letters'}`) => {
+    if (downloading || !download.length) return;
     setDownloading(true); setDownloadError('');
     try {
       const zip = new JSZip();
-      for (const letter of selected) {
+      for (const letter of download) {
         const blob = await pdf(<OfferLetterPDF letter={letter} settings={settings}/>).toBlob();
-        const filename = `${letter.referenceNo || letter.id.slice(-8)}_${letter.candidateName}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+        const filename = `${letter.referenceNo || 'Letter'}_${letter.candidateName}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 110) + `_${letter.id}`;
         zip.file(`${filename}.pdf`, blob);
       }
-      saveAs(await zip.generateAsync({ type: 'blob' }), 'TechLiha_Letters_of_Intent.zip');
+      saveAs(await zip.generateAsync({ type: 'blob' }), `${archiveName.replace(/[^a-zA-Z0-9_-]/g, '_')}.zip`);
     } catch (error) { setDownloadError(error instanceof Error ? error.message : 'Could not create the ZIP. Please retry.'); }
     finally { setDownloading(false); }
   };
@@ -75,17 +118,37 @@ export default function OldLetters({
         <div><h1 className="text-2xl font-bold">{category.type}</h1><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{history.length} saved letters · {category.description}</p></div>
         <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate(`/letter/new/${category.slug}`)} className="studio-button studio-button-primary"><Plus size={16}/>Create letter</button><button type="button" onClick={() => navigate(`/letter/bulk/${category.slug}`)} className="studio-button studio-button-secondary"><FileSpreadsheet size={16}/>Bulk generation</button></div>
       </div>
-      {letterType === 'Letter of Intent' && history.length > 0 && <div className="flex flex-wrap items-center gap-3"><button type="button" onClick={() => setSelectedIds(selectedIds.length === matches.length ? [] : matches.map(letter => letter.id))} className="studio-button studio-button-secondary">{matches.length > 0 && selected.length === matches.length ? 'Clear selection' : 'Select all'}</button><button type="button" disabled={!selected.length || downloading} onClick={() => void downloadSelected()} className="studio-button studio-button-primary"><Download size={16}/>{downloading ? 'Creating ZIP…' : `Download selected (${selected.length}) as ZIP`}</button>{downloadError && <p role="alert" className="text-sm text-rose-600">{downloadError}</p>}</div>}
+      {history.length > 0 && <div className="flex flex-wrap items-center gap-3"><button type="button" onClick={() => setSelectedIds(selected.length === matches.length ? [] : matches.map(letter => letter.id))} className="studio-button studio-button-secondary">{matches.length > 0 && selected.length === matches.length ? 'Clear selection' : 'Select all'}</button><button type="button" disabled={!selected.length || downloading} onClick={() => void downloadLetters(selected)} className="studio-button studio-button-primary"><Download size={16}/>{downloading ? 'Creating ZIP…' : `Download selected (${selected.length}) as ZIP`}</button>{downloadError && <p role="alert" className="text-sm text-rose-600">{downloadError}</p>}</div>}
       <label className="block text-sm font-semibold">Search letter history<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, employee ID, reference or role" className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-slate-900"/></label>
       <section aria-label={`${category.type} history`}>
-        {matches.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{matches.map(letter => <article key={letter.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          {letterType === 'Letter of Intent' && <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedIds.includes(letter.id)} onChange={event => setSelectedIds(ids => event.target.checked ? [...ids, letter.id] : ids.filter(id => id !== letter.id))}/><span>Select for ZIP</span></label>}
+        {!!matches.length && <button type="button" disabled={downloading} onClick={() => void downloadLetters(matches)} className="studio-button studio-button-secondary mb-4"><Download size={16}/>{downloading ? 'Creating ZIP…' : `Download all${query ? ' matches' : ''} (${matches.length})`}</button>}
+        {!!selected.length && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 dark:border-slate-700 dark:bg-slate-800"><span className="text-sm font-semibold">{selected.length} letters selected</span><button type="button" disabled={deletingBatch} onClick={() => {setBatchToDelete(selected); setDeleteError('');}} className="studio-button studio-button-secondary text-rose-600"><Trash2 size={16}/>Delete selected</button></div>}
+        {matches.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{entries.map(entry => {
+          if (entry.batch) return <article key={entry.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <label className="mb-3 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={entry.letters.every(letter => selectedIds.includes(letter.id))} onChange={event => setSelectedIds(ids => event.target.checked ? [...new Set([...ids,...entry.letters.map(letter => letter.id)])] : ids.filter(id => !entry.letters.some(letter => letter.id === id)))}/>Select batch</label>
+            <h2 className="break-words text-base font-bold">{entry.name}</h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{entry.letters.length} letters · Bulk upload</p>
+            <p className="mt-2 text-xs text-slate-500">Saved {entry.letters[0].createdAt?.slice(0,10) || entry.letters[0].issueDate}</p>
+            <button type="button" disabled={downloading} onClick={() => void downloadLetters(entry.letters, `TechLiha_${entry.name.replace(/\.[^.]+$/, '')}`)} className="studio-button studio-button-primary mt-4"><Download size={16}/>{downloading ? 'Creating ZIP…' : `Download all (${entry.letters.length})`}</button>
+            <button type="button" disabled={deletingBatch} onClick={() => { setBatchToDelete(entry.letters); setDeleteError(''); }} className="studio-button studio-button-secondary mt-2 text-rose-600"><Trash2 size={16}/>Delete batch</button>
+            <details className="mt-4"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">View letters ({entry.letters.length})</summary>
+              <div className="max-h-96 space-y-3 overflow-auto">{entry.letters.map(letter => <div key={letter.id} className="border-t border-slate-200 pt-3 dark:border-slate-700">
+                <p className="text-sm font-semibold">{letter.candidateName}</p><p className="break-all text-xs text-slate-500">{letter.referenceNo}</p>
+                <button type="button" disabled={downloading} onClick={() => void downloadPDF(letter)} className="studio-button studio-button-secondary mt-2 text-xs"><Download size={14}/>Download PDF</button>
+                <div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={() => setSelectedLetter(letter)} className="studio-button studio-button-secondary text-xs"><Eye size={14}/>Preview</button><button type="button" aria-label={`Edit ${letter.candidateName}`} onClick={() => onEditLetter(letter)} className="studio-button studio-button-secondary"><Edit3 size={14}/></button><button type="button" aria-label={`Delete ${letter.candidateName}`} onClick={() => setConfirmDeleteId(letter.id)} className="studio-button studio-button-secondary text-rose-600"><Trash2 size={14}/></button></div>
+              </div>)}</div>
+            </details>
+          </article>;
+          const letter = entry.letters[0];
+          return <article key={letter.id} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <label className="mb-3 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={selectedIds.includes(letter.id)} onChange={event => setSelectedIds(ids => event.target.checked ? [...new Set([...ids, letter.id])] : ids.filter(id => id !== letter.id))}/><span>Select letter</span></label>
           <h2 className="break-words text-base font-bold">{letter.candidateName}</h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{letter.designation} · {letter.department}</p>
           <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Issued {letter.issueDate}</p>
-          <p className="mt-2 break-all text-xs text-slate-500 dark:text-slate-400">{[letter.employeeId,letter.referenceNo].filter(Boolean).join(' · ')}</p>
+          <dl className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-800"><div><dt className="text-slate-500">Letter reference</dt><dd className="mt-1 break-all font-semibold">{letter.referenceNo || 'Legacy letter'}</dd></div><div><dt className="text-slate-500">Employee / intern ID</dt><dd className="mt-1 font-semibold">{letter.employeeId || 'Not linked to a People profile'}</dd></div></dl>
+          <button type="button" disabled={downloading} onClick={() => void downloadPDF(letter)} className="studio-button studio-button-primary mt-4"><Download size={16}/>Download PDF</button>
           <div className="mt-auto flex flex-wrap gap-2 pt-5"><button type="button" onClick={() => setSelectedLetter(letter)} className="studio-button studio-button-secondary text-xs"><Eye size={14}/>Preview</button><button type="button" aria-label={`Edit ${letter.candidateName}`} onClick={() => onEditLetter(letter)} className="studio-button studio-button-secondary"><Edit3 size={14}/></button><button type="button" aria-label={`Delete ${letter.candidateName}`} onClick={() => setConfirmDeleteId(letter.id)} className="studio-button studio-button-secondary text-rose-600"><Trash2 size={14}/></button></div>
-        </article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900"><Mail className="mx-auto mb-3 text-slate-400"/><h2 className="font-semibold">{query ? 'No matching letters' : 'No letters created yet'}</h2><p className="mt-2 text-sm text-slate-500">{query ? 'Try another name, employee ID or reference.' : 'Use Create letter or Bulk generation above to get started.'}</p></div>}
+        </article>;})}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900"><Mail className="mx-auto mb-3 text-slate-400"/><h2 className="font-semibold">{query ? 'No matching letters' : 'No letters created yet'}</h2><p className="mt-2 text-sm text-slate-500">{query ? 'Try another name, employee ID or reference.' : 'Use Create letter or Bulk generation above to get started.'}</p></div>}
       </section>
     </>}
       {/* PORTAL: Overlay Detailed Document Preview Modal */}
@@ -108,28 +171,45 @@ export default function OldLetters({
         document.body
       )}
 
+      {downloadError && <p role="alert" className="text-sm text-rose-600">{downloadError}</p>}
+      {batchToDelete && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="delete-letter-batch-title" className="w-full max-w-md space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <h2 id="delete-letter-batch-title" className="text-lg font-bold">Delete {batchToDelete.length} letters?</h2>
+            <p className="text-sm">These selected letters will be removed from saved history.</p>
+            {deleteError && <p role="alert" className="text-sm text-rose-600">{deleteError}</p>}
+            <div className="flex justify-end gap-3">
+              <button type="button" disabled={deletingBatch} onClick={() => setBatchToDelete(null)} className="studio-button studio-button-secondary">Cancel</button>
+              <button type="button" disabled={deletingBatch} onClick={() => void deleteBatch()} className="studio-button studio-button-secondary text-rose-600"><Trash2 size={16}/>{deletingBatch ? 'Deleting...' : `Delete ${batchToDelete.length} letters`}</button>
+            </div>
+          </div>
+        </div>, document.body
+      )}
       {/* CONFIRM DELETE DIALOG OVERLAY */}
       {confirmDeleteId && createPortal(
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 max-w-md w-full shadow-xl space-y-6 animate-scale-up text-left">
             <div className="space-y-2">
-              <h3 className="text-lg font-black text-gray-900 dark:text-white tracking-tight">Delete Official Record</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Delete letter?</h3>
               <p className="text-xs text-slate-500">
-                Are you absolutely sure you want to delete this corporate letter? This action cannot be undone, and the history record will be permanently removed.
+                This letter will be removed from saved history.
               </p>
             </div>
+            {deleteError && <p role="alert" className="text-sm text-rose-600">{deleteError}</p>}
             <div className="flex space-x-3 justify-end">
               <button
                 onClick={() => setConfirmDeleteId(null)}
+                disabled={deletingSingle}
                 className="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs uppercase tracking-wider rounded-xl cursor-pointer transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={() => handleDelete(confirmDeleteId)}
+                disabled={deletingSingle}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl cursor-pointer transition-colors"
               >
-                Delete Permanently
+                {deletingSingle ? 'Deleting…' : 'Delete letter'}
               </button>
             </div>
           </div>

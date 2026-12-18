@@ -65,6 +65,7 @@ export default function LetterBuilder({
   const [issueDate, setIssueDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [authorizedSignatory, setAuthorizedSignatory] = useState(settings.directorName);
   const [includeStamp, setIncludeStamp] = useState(editingLetter?.includeStamp ?? true);
+  const [includeSignature, setIncludeSignature] = useState(editingLetter?.includeSignature ?? true);
   
   // Custom conditional fields
   const [stipend, setStipend] = useState(''); // Stipend or Salary
@@ -128,6 +129,7 @@ export default function LetterBuilder({
     
     const defaults = settings.letterDefaults?.[type] || {};
     setIncludeStamp(defaults.includeStamp ?? true);
+    setIncludeSignature(defaults.includeSignature ?? true);
     setIntentTerms(defaults.intentTerms || '');
     setIntentGreetingName(''); setIntentAcceptanceDate(defaults.intentAcceptanceDate || issueDate);
     setIntentAcceptanceTime(defaults.intentAcceptanceTime || INTENT_DEFAULTS.acceptanceTime);
@@ -167,6 +169,7 @@ export default function LetterBuilder({
       setIssueDate(editingLetter.issueDate || '');
       setAuthorizedSignatory(editingLetter.authorizedSignatory || settings.directorName);
       setIncludeStamp(editingLetter.includeStamp ?? true);
+      setIncludeSignature(editingLetter.includeSignature ?? true);
       setStipend(editingLetter.stipend || '');
       setNoStipend(editingLetter.noStipend || false);
       setMode(editingLetter.mode || 'Hybrid');
@@ -269,6 +272,9 @@ export default function LetterBuilder({
 
     const savedLetter: Letter = {
       includeStamp,
+      includeSignature,
+      bulkGroupId: editingLetter?.bulkGroupId,
+      bulkGroupName: editingLetter?.bulkGroupName,
       employeeId: employeeId || undefined, personnelType: letterType === 'Internship Offer' ? 'intern' : personnelType,
       requestId: requestDraft?.id || editingLetter?.requestId,
       studentId:studentId.trim()||undefined,
@@ -323,12 +329,13 @@ export default function LetterBuilder({
     };
 
     submitRef.current=true;setSubmitting(true);
-    try {if(await onSaveLetter(savedLetter)&&!reviewMode)navigate('/letter/old');} finally {submitRef.current=false;setSubmitting(false);}
+    try {await onSaveLetter(savedLetter);} finally {submitRef.current=false;setSubmitting(false);}
   };
 
   // Current temporary letter state for preview
   const currentLetter: Letter = {
     includeStamp,
+    includeSignature,
     employeeId: employeeId || undefined, personnelType,
     studentId:studentId.trim()||undefined,
     id: editingLetter ? editingLetter.id : 'temp_id',
@@ -1143,6 +1150,10 @@ export default function LetterBuilder({
                 )}
 
                 <div className="border-t border-gray-100 dark:border-slate-800 pt-5">
+                  <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" checked={includeSignature} onChange={event => setIncludeSignature(event.target.checked)} className="h-4 w-4 accent-indigo-600" />
+                    Include signature
+                  </label>
                   <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
                     <input type="checkbox" checked={includeStamp} onChange={event => setIncludeStamp(event.target.checked)} className="h-4 w-4 accent-indigo-600" />
                     Include company stamp

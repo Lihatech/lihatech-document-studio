@@ -506,13 +506,7 @@ export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPD
               candidateAddressLines.map((line, idx) => (
                 <Text key={idx} style={styles.candidateAddressLine}>{line}</Text>
               ))
-            ) : (
-              <View>
-                <Text style={styles.candidateAddressPlaceholder}>[Address Line 1]</Text>
-                <Text style={styles.candidateAddressPlaceholder}>[Address Line 2]</Text>
-                <Text style={styles.candidateAddressPlaceholder}>[City, State – PIN Code]</Text>
-              </View>
-            )}
+            ) : null}
           </View>
 
           <View style={styles.subjectContainer}>

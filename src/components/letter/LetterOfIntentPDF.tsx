@@ -30,7 +30,10 @@ export default function LetterOfIntentPDF({letter,settings}:{letter:Letter;setti
     {pageIndex===0 && <View style={styles.header}><Image src={logo} style={styles.logo}/><View><Text style={styles.headerName}>{header[0]}</Text><Text style={styles.contact}>{header[1]}</Text></View></View>}
     {blocks.map((block,index)=>block.kind==='table' ? <View key={index} style={styles.table}>{block.rows.map((row,rowIndex)=><View key={rowIndex} style={[styles.row,rowIndex===0?{backgroundColor:'#eef2f6',fontFamily:'Times-Bold'}:{}]} wrap={false}>{row.map((cell,column)=><Text key={column} style={[styles.cell,{width:column===0?'31%':'69%'}]}>{cell}</Text>)}</View>)}</View> : <View key={index} wrap={false}>
       {block.marker ? <View style={styles.list}><Text style={styles.marker}>{block.marker}</Text><Text hyphenationCallback={word=>[word]} style={styles.listText}>{block.text}</Text></View> : <Text hyphenationCallback={word=>[word]} style={[styles.body,styles[block.style]]}>{block.text}</Text>}
-      {block.style==='signatory' && <View style={styles.signatureArea}><Image src={settings.signatureUrl || signature} style={styles.signature}/>{letter.includeStamp!==false && <Image src={settings.stampUrl || stamp} style={styles.stamp}/>}</View>}
+      {block.style==='signatory' && <View style={styles.signatureArea}>
+        {letter.includeSignature!==false && <Image src={settings.signatureUrl || signature} style={styles.signature}/>}
+        {letter.includeStamp!==false && <Image src={settings.stampUrl || stamp} style={styles.stamp}/>}
+      </View>}
     </View>)}
     <View style={styles.footer} fixed><Text>{INTENT_FOOTER[0]}</Text><View style={styles.footerBottom}><Text>Page {pageIndex+1} of {pages.length}</Text><Text>{INTENT_FOOTER[1]}</Text></View></View>
   </Page>)}</Document>;

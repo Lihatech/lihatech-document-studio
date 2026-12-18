@@ -22,7 +22,7 @@ import {
 import { Payslip, CompanySettings, Letter } from '../types';
 import { emptyEmployeeProfile, employeeProfileFromOffer, isEmploymentOffer } from '../utils/offerProfile';
 import PayslipPreview from '../components/payslip/PayslipPreview';
-import { getPayslipMonths } from '../utils/payslipMonths';
+import { getPayslipMonths, payslipMonthInput, currentPayslipMonth } from '../utils/payslipMonths';
 import EmployeeProfileSelect from '../components/EmployeeProfileSelect';
 import PersonProfileFields from '../components/PersonProfileFields';
 
@@ -61,7 +61,8 @@ export default function PayslipBuilder({
   const [employeeId, setEmployeeId] = useState('');
   const [designation, setDesignation] = useState('');
   const [department, setDepartment] = useState('');
-  const [monthAndYear, setMonthAndYear] = useState('');
+  const [monthAndYear, setMonthAndYear] = useState(currentPayslipMonth);
+  const salaryMonthRef = useRef<HTMLInputElement>(null);
   const [monthlyRange, setMonthlyRange] = useState(false);
   const [fromMonth, setFromMonth] = useState('');
   const [toMonth, setToMonth] = useState('');
@@ -113,7 +114,7 @@ export default function PayslipBuilder({
 
   // Deductions Numbers
   const [pf, setPf] = useState<number>(0);
-  const [professionalTax, setProfessionalTax] = useState<number>(0);
+  const professionalTax = 200;
   const [deductions, setDeductions] = useState<number>(0);
 
   // View Switching (for small screens)
@@ -134,7 +135,6 @@ export default function PayslipBuilder({
       setAllowances(Number(editingPayslip.allowances || 0));
       setBonus(Number(editingPayslip.bonus || 0));
       setPf(Number(editingPayslip.pf || 0));
-      setProfessionalTax(Number(editingPayslip.professionalTax || 0));
       setDeductions(Number(editingPayslip.deductions || 0));
       setPan(editingPayslip.pan);
       setDateOfJoining(editingPayslip.dateOfJoining);
@@ -166,10 +166,9 @@ export default function PayslipBuilder({
       setAllowances(0);
       setBonus(0);
       setPf(0);
-      setProfessionalTax(0);
       setDeductions(0);
       
-      setMonthAndYear('');
+      setMonthAndYear(currentPayslipMonth());
     }
   }, [editingPayslip]);
 
@@ -184,8 +183,12 @@ export default function PayslipBuilder({
   ));
 
   const handleSave = async () => {
-    if (!employeeName.trim() || !monthAndYear.trim()) {
-      showWarning('Employee name and salary month are required.'); return;
+    if (!employeeName.trim()) {
+      showWarning('Select an employee profile or enter the employee name.'); return;
+    }
+    if (!payslipMonthInput(monthAndYear)) {
+      await showWarning('Select the salary month and year.');
+      salaryMonthRef.current?.focus(); return;
     }
     const amounts = [basicSalary, hra, allowances, bonus, pf, professionalTax, deductions];
     if (amounts.some(value => !Number.isFinite(value) || value < 0) || totalDeductions > grossSalary) {
@@ -341,7 +344,7 @@ export default function PayslipBuilder({
     setLocation(profile?.location || ''); setPfAccountNumber(profile?.pfAccountNumber || ''); setUan(profile?.uan || '');
     setDaysInMonth(profile?.daysInMonth || 0); setEffectiveWorkDays(profile?.effectiveWorkDays || 0); setLop(profile?.lop || 0);
     setBasicSalary(profile?.basicSalary || 0); setHra(profile?.hra || 0); setAllowances(profile?.allowances || 0);
-    setPf(profile?.pf || 0); setProfessionalTax(profile?.professionalTax || 0); setBonus(0); setDeductions(0);
+    setPf(profile?.pf || 0); setBonus(0); setDeductions(0);
   };
 
   const peopleQuery = employeeSearch.trim().toLowerCase();
@@ -442,9 +445,6 @@ export default function PayslipBuilder({
 
             <div className="grid grid-cols-1 gap-4">
               <EmployeeProfileSelect employees={employees} value={employeeId} onSelect={selectEmployee} />
-              <label className="block text-sm font-semibold">Document Reference
-                <input readOnly value={editingPayslip?.referenceNo || ''} placeholder="Assigned when saved (TL-PAY-YYYY-0001)" className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-transparent px-3 text-sm dark:border-slate-700" />
-              </label>
               
               {/* Field: Employee Name */}
               <div className="space-y-1.5">
@@ -508,15 +508,25 @@ export default function PayslipBuilder({
                   />
                 </div>
                 {!monthlyRange && <div className="space-y-1.5">
-                  <label className="text-xs font-extrabold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Month & Year</label>
+                  <label htmlFor="payslip-salary-month" className="text-xs font-extrabold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Salary month & year *</label>
                   <input
-                    type="text"
+                    id="payslip-salary-month"
+                    ref={salaryMonthRef}
+                    type="month"
+                    min="1900-01"
                     required
-                    value={monthAndYear}
-                    onChange={(e) => setMonthAndYear(e.target.value)}
-                    placeholder="June 2026"
+                    value={payslipMonthInput(monthAndYear)}
+                    onChange={(e) => {
+                      const month = getPayslipMonths(e.target.value, e.target.value, 1)[0];
+                      setMonthAndYear(month?.monthAndYear || '');
+                      if (month) {
+                        setDaysInMonth(month.daysInMonth);
+                        setEffectiveWorkDays(Math.max(0, month.daysInMonth - lop));
+                      }
+                    }}
                     className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-250 dark:border-slate-700 bg-transparent text-gray-900 dark:text-white focus:outline-hidden"
                   />
+                  <p className="text-xs text-slate-500 dark:text-slate-400">The month this salary is for; it can differ from the payment date.</p>
                 </div>}
               </div>
 
@@ -537,20 +547,6 @@ export default function PayslipBuilder({
                 {duplicateMonths.length > 0 && <p className="mt-2 text-xs font-bold text-rose-700" role="alert">Already saved: {duplicateMonths.map(month => month.monthAndYear).join(', ')}. Edit those records or choose another range.</p>}
               </div>}
 
-              {/* Field: Payment Date */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-extrabold text-gray-700 dark:text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Payment Date</span>
-                </label>
-                <input
-                  type="date"
-                  value={paymentDate}
-                  onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-250 dark:border-slate-700 bg-transparent text-gray-900 dark:text-white focus:outline-hidden"
-                />
-                {monthlyRange && <p className="text-xs text-slate-500 dark:text-slate-400">The selected day is used as the payment day each month, adjusted to month-end when needed.</p>}
-              </div>
 
               {/* Additional Employee Details */}
               <div className="border-t border-gray-100 dark:border-slate-800 pt-4 mt-2 space-y-4">
@@ -752,12 +748,11 @@ export default function PayslipBuilder({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xxs font-extrabold text-slate-500 uppercase">Prof Tax</label>
+                    <label className="text-xxs font-extrabold text-slate-500 uppercase">Professional Tax (fixed)</label>
                     <input
                       type="number"
-                      value={professionalTax || ''}
-                      onChange={(e) => setProfessionalTax(Math.max(0, Number(e.target.value)))}
-                      placeholder="0"
+                      value={professionalTax}
+                      readOnly
                       className="w-full px-2 py-2 text-xs rounded-lg border border-gray-200 dark:border-slate-700 bg-transparent text-gray-900 dark:text-white font-mono"
                     />
                   </div>
@@ -932,7 +927,6 @@ export default function PayslipBuilder({
                           setHra(emp.hra);
                           setAllowances(emp.allowances);
                           setPf(emp.pf);
-                          setProfessionalTax(emp.professionalTax);
                           setShowEmployeeModal(false);
                         }}
                         className="space-y-2.5 w-full cursor-pointer flex-1"

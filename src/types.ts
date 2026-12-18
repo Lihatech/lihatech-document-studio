@@ -176,6 +176,9 @@ export interface Letter {
   authorizedSignatory: string;
   letterType: LetterType;
   includeStamp?: boolean;
+  includeSignature?: boolean;
+  bulkGroupId?: string;
+  bulkGroupName?: string;
   intentTerms?: string;
   intentGreetingName?: string;
   intentAcceptanceDate?: string;

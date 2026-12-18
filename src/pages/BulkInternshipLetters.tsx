@@ -3,7 +3,8 @@ import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
-import { Download, FileSpreadsheet, Save } from 'lucide-react';
+import { ArrowLeft, Download, FileSpreadsheet, Save, Upload } from 'lucide-react';
+import { letterHistoryPath } from '../utils/letterTypes';
 import type { CompanySettings, Letter } from '../types';
 import type { EmployeeProfile } from '../lib/documentStudio';
 import { letterImportHeaders, parseInternshipRows, type InternshipImportRow } from '../utils/bulkInternshipLetters';
@@ -12,19 +13,23 @@ import OfferLetterPDF from '../components/letter/OfferLetterPDF';
 import { INTENT_DEFAULTS } from '../utils/letterOfIntent';
 
 interface Props {
+  navigate: (path: string) => void;
   letterType?: Letter['letterType'];
   settings: CompanySettings; employees: EmployeeProfile[]; existingLetters: Letter[];
   onSaveLetters: (letters: Letter[]) => Promise<boolean>;
 }
-export default function BulkInternshipLetters({settings,employees,existingLetters,onSaveLetters,letterType='Internship Offer'}: Props) {
+export default function BulkInternshipLetters({navigate,settings,employees,existingLetters,onSaveLetters,letterType='Internship Offer'}: Props) {
   const [issueDate,setIssueDate]=useState(new Date().toISOString().slice(0,10));
   const [signatory,setSignatory]=useState(settings.letterDefaults?.[letterType]?.authorizedSignatory || (letterType === 'Letter of Intent' ? INTENT_DEFAULTS.signatoryName : settings.directorName));
   const [includeStamp,setIncludeStamp]=useState(settings.letterDefaults?.[letterType]?.includeStamp ?? true);
+  const [includeSignature,setIncludeSignature]=useState(settings.letterDefaults?.[letterType]?.includeSignature ?? true);
+  const batch=useRef<{id:string;name:string}|null>(null);
   const [table,setTable]=useState<unknown[][] | null>(null);
   const [rows,setRows]=useState<InternshipImportRow[]>([]);
   const [filename,setFilename]=useState('');
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
+  const [dragging,setDragging]=useState(false);
   const [progress,setProgress]=useState('');
   const [savedIds,setSavedIds]=useState<string[] | null>(null);
   const [previewIndex,setPreviewIndex]=useState(0);
@@ -34,7 +39,7 @@ export default function BulkInternshipLetters({settings,employees,existingLetter
   const downloadable=!!savedIds && saved.length===savedIds.length;
   const locked=busy || !!savedIds;
   const invalid=rows.filter(row=>row.errors.length).length;
-  const defaults={...(letterType === 'Letter of Intent' ? {designation:INTENT_DEFAULTS.designation,duration:INTENT_DEFAULTS.duration,location:INTENT_DEFAULTS.location} : {}),...settings.letterDefaults?.[letterType],companyName:settings.name,issueDate,authorizedSignatory:signatory,includeStamp};
+  const defaults={...(letterType === 'Letter of Intent' ? {designation:INTENT_DEFAULTS.designation,duration:INTENT_DEFAULTS.duration,location:INTENT_DEFAULTS.location} : {}),...settings.letterDefaults?.[letterType],companyName:settings.name,issueDate,authorizedSignatory:signatory,includeStamp,includeSignature};
 
   function rebuild(data:unknown[][], changes:Partial<Letter>={}) {
     const parsed=parseInternshipRows(data,{...defaults,...changes},employees,letterType);
@@ -49,7 +54,7 @@ export default function BulkInternshipLetters({settings,employees,existingLetter
   }
   async function importFile(file:File) {
     if(inFlight.current || savedIds)return;
-    setError('');setRows([]);setTable(null);setFilename('');setPreviewIndex(0);
+    setError('');setRows([]);setTable(null);setFilename('');setPreviewIndex(0);batch.current=null;
     if(!/\.(xlsx?|csv)$/i.test(file.name)){setError('Choose an Excel (.xlsx/.xls) or CSV file.');return;}
     if(file.size>5*1024*1024){setError('Choose a file smaller than 5 MB.');return;}
     inFlight.current=true;setBusy(true);setProgress('Reading file…');
@@ -68,7 +73,9 @@ export default function BulkInternshipLetters({settings,employees,existingLetter
     if(inFlight.current || savedIds || !rows.length || invalid)return;
     inFlight.current=true;setBusy(true);setError('');setProgress('Saving letters and assigning references…');
     try {
-      if(await onSaveLetters(rows.map(row=>row.letter)))setSavedIds(rows.map(row=>row.letter.id));
+      batch.current ??= {id:crypto.randomUUID(),name:filename || `${letterType} batch`};
+      const letters=rows.map(row=>({...row.letter,bulkGroupId:batch.current!.id,bulkGroupName:batch.current!.name}));
+      if(await onSaveLetters(letters))setSavedIds(letters.map(letter=>letter.id));
       else setError('Could not save the letters. Review the save message above and retry.');
     } catch(e){setError(e instanceof Error?e.message:'Could not save the letters.');}
     finally {inFlight.current=false;setBusy(false);setProgress('');}
@@ -90,6 +97,8 @@ export default function BulkInternshipLetters({settings,employees,existingLetter
   }
   const preview=rows[previewIndex] && (saved.find(letter=>letter.id===rows[previewIndex].letter.id) || {...rows[previewIndex].letter,id:'temp_bulk_preview'});
   return <div className="space-y-6">
+    <button type="button" disabled={busy} onClick={() => navigate(letterHistoryPath(letterType))} className="studio-button studio-button-secondary"><ArrowLeft size={16}/>Back to {letterType} history</button>
+    {savedIds && <div role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-900"><div><h2 className="font-semibold">Batch saved successfully</h2><p className="mt-1 text-sm">{savedIds.length} letters saved as one batch. Download the ZIP below or open history to manage it.</p></div><button type="button" onClick={() => navigate(letterHistoryPath(letterType))} className="studio-button studio-button-secondary">View saved batch</button></div>}
     <div><h1 className="flex items-center gap-2 text-2xl font-bold"><FileSpreadsheet/>Bulk generation: {letterType}</h1><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Import Excel or CSV, review each person, save the letters, then download individual PDFs in one ZIP.</p></div>
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={()=>template('xlsx')} className="studio-button studio-button-secondary"><Download size={16}/>Excel template</button><button type="button" disabled={busy} onClick={()=>template('csv')} className="studio-button studio-button-secondary"><Download size={16}/>CSV template</button></div>
@@ -99,8 +108,31 @@ export default function BulkInternshipLetters({settings,employees,existingLetter
         <label className="block text-sm font-semibold">Default authorized signatory<input value={signatory} disabled={locked} onChange={event=>{setSignatory(event.target.value);if(table)rebuild(table,{authorizedSignatory:event.target.value});}} className="mt-2 block min-h-11 w-full rounded-lg border border-slate-300 bg-transparent px-3 dark:border-slate-700"/></label>
       </div>
       <label className="flex min-h-11 items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={includeStamp} disabled={locked} onChange={event=>{setIncludeStamp(event.target.checked);if(table)rebuild(table,{includeStamp:event.target.checked});}}/>Include company stamp by default</label>
-      <p className="text-xs text-slate-500">Values in Issue Date, Authorized Signatory, and Include Stamp columns override these defaults for that row.</p>
-      <label className="block text-sm font-semibold">Upload Excel or CSV<input ref={fileInput} type="file" accept=".xlsx,.xls,.csv" disabled={locked} onChange={event=>{if(event.target.files?.[0])void importFile(event.target.files[0]);}} className="mt-2 block min-h-11 w-full text-sm"/></label>
+      <label className="flex min-h-11 items-center gap-3 text-sm font-semibold"><input type="checkbox" checked={includeSignature} disabled={locked} onChange={event=>{setIncludeSignature(event.target.checked);if(table)rebuild(table,{includeSignature:event.target.checked});}}/>Include signature by default</label>
+      <p className="text-xs text-slate-500">Values in Issue Date, Authorized Signatory, Include Stamp, and Include Signature columns override these defaults for that row. Saved uploads appear as one batch in letter history.</p>
+      <div>
+        <h2 id="letter-upload-title" className="text-sm font-semibold">Upload Excel or CSV</h2>
+        <div
+          aria-labelledby="letter-upload-title"
+          onDragOver={event=>{event.preventDefault();if(!locked)setDragging(true);}}
+          onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node | null))setDragging(false);}}
+          onDrop={event=>{
+            event.preventDefault();setDragging(false);
+            if(locked)return;
+            const files=event.dataTransfer.files;
+            if(files.length!==1){setError('Upload one Excel or CSV file at a time.');return;}
+            void importFile(files[0]);
+          }}
+          className={`mt-3 flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-colors ${locked ? 'border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-800' : dragging ? 'border-sky-500 bg-sky-50 dark:bg-sky-950' : 'border-slate-300 bg-slate-50/70 dark:border-slate-600 dark:bg-slate-800/40'}`}
+        >
+          <span className="rounded-xl bg-sky-100 p-3 text-sky-700 dark:bg-sky-900 dark:text-sky-200"><Upload size={24}/></span>
+          <p className="text-sm font-semibold">{savedIds ? 'Batch saved — start another batch to upload again' : busy ? 'Processing your file…' : 'Drag and drop your spreadsheet here'}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Excel (.xlsx, .xls) or CSV · Up to 5 MB · 200 people</p>
+          <input ref={fileInput} type="file" aria-label="Upload Excel or CSV" accept=".xlsx,.xls,.csv" disabled={locked} onChange={event=>{if(event.target.files?.[0])void importFile(event.target.files[0]);}} className="hidden"/>
+          <button type="button" disabled={locked} onClick={()=>fileInput.current?.click()} className="studio-button studio-button-primary"><Upload size={16}/>{filename ? 'Choose another file' : 'Choose file'}</button>
+          {filename && <p className="max-w-full break-all text-sm font-medium text-sky-800 dark:text-sky-200">{filename}</p>}
+        </div>
+      </div>
       {filename && <p className="text-sm">{filename}: {rows.length} people, {invalid} rows need attention.</p>}
       {error && <p role="alert" className="text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
       {progress && <p role="status" className="text-sm font-semibold">{progress}</p>}

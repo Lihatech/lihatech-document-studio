@@ -28,7 +28,7 @@ const A4_HEIGHT = 1130;
 const PREVIEW_PADDING = 48;
 
 export default function LetterPreview({ letter, settings, onClose, showActions = true }: LetterPreviewProps) {
-  settings = { ...settings, ...LETTER_CONTACT, stampUrl: letter.includeStamp === false ? '' : settings.stampUrl };
+  settings = { ...settings, ...LETTER_CONTACT, stampUrl: letter.includeStamp === false ? '' : settings.stampUrl, signatureUrl: letter.includeSignature === false ? '' : settings.signatureUrl };
   const numPages = letter.letterType === 'Internship Offer' || letter.letterType === 'Letter of Intent' ? 2 : (letter.letterType === 'Job Offer' ? 4 : 1);
   const totalHeightWithSpacers = A4_HEIGHT * numPages + (numPages - 1) * 32;
   
@@ -313,6 +313,10 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                           <span className="text-lg leading-none">•</span>
                           <span>Location: <strong className="font-black text-black">{letter.location || ''}</strong></span>
                         </li>
+                        {letter.mode?.trim() && <li className="flex items-center gap-2">
+                          <span className="text-lg leading-none">•</span>
+                          <span>Mode: <strong className="font-black text-black">{letter.mode}</strong></span>
+                        </li>}
                       </ul>
                     </div>
 
@@ -355,7 +359,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
                   
                   <div className="text-[11px] text-slate-800 font-extrabold leading-tight" style={{ color: '#1E293B' }}>
                     <p className="text-slate-950 font-black text-xs" style={{ color: '#0F172A' }}>{settings.directorDesignation}</p>
-                    <p className="text-slate-500 font-medium italic mt-0.5" style={{ color: '#64748B' }}>Business Development | Client Relations</p>
+                    <p className="text-slate-500 font-medium italic mt-0.5" style={{ color: '#64748B' }}>Business Development</p>
                   </div>
                 </div>
               </div>
@@ -476,8 +480,7 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
 
               {/* Footer details in fine print */}
               <div className="text-center text-[12px] text-[#94a3b8] font-medium border-t border-[#f1f5f9] pt-2 mt-4">
-                This is a computer-generated document on official letterhead of {settings.name}. 
-                All contents are confidential and property of {settings.name} Solutions Private Limited.
+                Digitally generated via TechLiha HR Portal.
               </div>
             </div>
           </div>
@@ -507,11 +510,8 @@ export default function LetterPreview({ letter, settings, onClose, showActions =
           );
         }
         return (
-          <div className="space-y-0.5 text-slate-400 italic text-[14px]">
-            <p className="font-extrabold text-black not-italic">{letter.candidateName}</p>
-            <p>[Address Line 1]</p>
-            <p>[Address Line 2]</p>
-            <p>[City, State – PIN Code]</p>
+          <div className="space-y-0.5 text-black text-[14px]">
+            <p className="font-extrabold text-black">{letter.candidateName}</p>
           </div>
         );
       };
