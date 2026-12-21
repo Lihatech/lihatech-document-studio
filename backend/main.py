@@ -772,11 +772,18 @@ def approve_mock_reschedule(booking_id: UUID, admin: Annotated[dict, Depends(req
 
 @app.post("/api/admin/mocks/{booking_id}/reschedule/reject")
 def reject_mock_reschedule(booking_id: UUID, _admin: Annotated[dict, Depends(require_manager)]) -> dict:
-    saved = (supabase.table("mock_interview_bookings").update({
+    # Rejecting is intentionally idempotent. The proposal may already have been
+    # cleared by a repeated click, a retry, or another admin tab, but the
+    # confirmed interview must remain booked in all of those cases.
+    rows = (supabase.table("mock_interview_bookings").select("id,status")
+            .eq("id", str(booking_id)).limit(1).execute().data)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Interview not found.")
+    if rows[0]["status"] != "booked":
+        raise HTTPException(status_code=409, detail="Only a confirmed interview can have a reschedule declined.")
+    supabase.table("mock_interview_bookings").update({
         "reschedule_starts_at": None, "reschedule_ends_at": None, "reschedule_prepared_topics": None,
-    }).eq("id", str(booking_id)).eq("status", "booked").not_.is_("reschedule_starts_at", "null").select("id").execute().data)
-    if not saved:
-        raise HTTPException(status_code=409, detail="There is no pending reschedule for this interview.")
+    }).eq("id", str(booking_id)).eq("status", "booked").execute()
     return {"status": "reschedule_rejected"}
 
 
