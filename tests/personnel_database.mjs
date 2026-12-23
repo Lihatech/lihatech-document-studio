@@ -58,5 +58,43 @@ try {
   assert.equal((await db.query('select * from public.people')).rows.length,0,'Non-admin cannot read HR profiles');
   await assert.rejects(db.query("select public.reserve_studio_identifier('intern')"));
   await db.exec('reset role');
+  await db.exec(`create function public.lms_verified_user() returns boolean language sql stable as $$
+    select coalesce(auth.jwt()->>'iss'='https://securetoken.google.com/lihatech-document-studio'
+      and auth.jwt()->>'aud'='lihatech-document-studio' and auth.jwt()->>'email_verified'='true'
+      and nullif(auth.jwt()->>'sub','') is not null,false)
+  $$;`);
+  await db.exec(await readFile('supabase/migrations/20261223000000_people_portal_permissions.sql','utf8'));
+  await db.exec('grant all on public.people to anon,authenticated');
+  await db.exec(await readFile('supabase/migrations/20261223010000_people_explicit_read_grants.sql','utf8'));
+  assert.equal((await db.query("select has_table_privilege('anon','public.people','UPDATE') as allowed")).rows[0].allowed,false);
+  const claims = sub => JSON.stringify({sub,email:sub+'@example.com',email_verified:true,
+    iss:'https://securetoken.google.com/lihatech-document-studio',aud:'lihatech-document-studio'});
+  await db.query(`insert into public.document_studio_records(kind,record_id,data) values
+    ('employee','TL-INT-201','{"employeeId":"TL-INT-201","employeeName":"Intern A","email":"intern-a@example.com","personnelType":"intern","emsAccessEnabled":true}'),
+    ('employee','TL-INT-202','{"employeeId":"TL-INT-202","employeeName":"Intern B","email":"intern-b@example.com","personnelType":"intern","emsAccessEnabled":true}'),
+    ('employee','TL-INT-203','{"employeeId":"TL-INT-203","employeeName":"Disabled","email":"disabled@example.com"}')`);
+  await db.exec('set role anon');
+  await db.query("select set_config('request.jwt.claims',$1,false)",[claims('intern-a')]);
+  const sessionA=(await db.query('select public.ems_session() as session')).rows[0].session;
+  assert.equal(sessionA.role,'intern');
+  assert.equal((await db.query('select person_code from public.people')).rows[0].person_code,'TL-INT-201');
+  assert.equal((await db.query('select * from public.people')).rows.length,1);
+  assert.equal((await db.query('select * from public.document_studio_records')).rows.length,0,'Intern cannot read HR registry');
+  await assert.rejects(db.query("update public.people set access_enabled=true"));
+  await db.query("select set_config('request.jwt.claims',$1,false)",[claims('intern-b')]);
+  assert.equal((await db.query('select public.ems_session() as session')).rows[0].session.person_code,'TL-INT-202');
+  assert.equal((await db.query('select * from public.people')).rows.length,1);
+  await db.query("select set_config('request.jwt.claims',$1,false)",[claims('disabled')]);
+  await assert.rejects(db.query('select public.ems_session()'));
+  await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({...JSON.parse(claims('intern-a')),email_verified:false})]);
+  await assert.rejects(db.query('select public.ems_session()'));
+  await db.exec('reset role');
+  await db.query("update public.document_studio_records set data=jsonb_set(data,'{emsAccessEnabled}','false') where record_id='TL-INT-201'");
+  await db.exec('set role anon');
+  await db.query("select set_config('request.jwt.claims',$1,false)",[claims('intern-a')]);
+  assert.equal((await db.query('select * from public.people')).rows.length,0,'Disabling access revokes own-profile reads');
+  await assert.rejects(db.query('select public.ems_session()'));
+  await db.exec('reset role');
+  console.log('EMS identity binding, two-intern isolation, private registry protection, write denial and access revocation pass.');
   console.log('Database migrations, accepted-offer onboarding, duplicate protection, reference stability, salary validation, rollback, and ID allocation pass.');
 } finally {await db.close();}

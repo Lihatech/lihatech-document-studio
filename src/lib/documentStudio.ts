@@ -4,6 +4,7 @@ import type { Certificate, Client, CompanySettings, Course, Invoice, Letter, Pay
 
 export interface EmployeeProfile {
   email?: string; phone?: string;
+  emsAccessEnabled?: boolean;
   sourceOfferId?: string;
   personnelType?: 'employee' | 'intern'; studentId?: string; endDate?: string;
   address?: string; stipend?: string; duration?: string; mode?: string; employmentType?: string;

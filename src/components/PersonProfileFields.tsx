@@ -70,6 +70,11 @@ export default function PersonProfileFields({ profile, onChange, onPayChange, di
         {field('employeeName', 'Full name *', 'Enter the full name')}
         {field('email', 'Email', 'name@example.com', 'email')}
         {field('phone', 'Phone', 'Contact number', 'tel')}
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" checked={!!profile.emsAccessEnabled} disabled={disabled || !profile.email?.trim()} onChange={event => onChange({ ...profile, emsAccessEnabled: event.target.checked })}/>
+          Enable employee / intern portal access
+          <span className="text-xs font-normal text-slate-500">Use their Google login email. Access is off by default.</span>
+        </label>
         {field('designation', 'Designation / role', intern ? 'e.g. AI/ML Intern' : 'e.g. Software Engineer')}
         {field('department', 'Department', 'e.g. Engineering')}
         {field('location', 'Work location', 'e.g. Kolhapur Office')}
