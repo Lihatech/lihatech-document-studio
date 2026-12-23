@@ -79,6 +79,7 @@ export default function PayslipBuilder({
   const [lop, setLop] = useState<number>(0);
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [employeeSearch, setEmployeeSearch] = useState('');
+  const [peopleType, setPeopleType] = useState<'employee' | 'intern'>('employee');
 
   // Dynamic Employee Storage & Editing State
   const [editingProfile, setEditingProfile] = useState<EmployeeProfile | null>(null);
@@ -348,7 +349,7 @@ export default function PayslipBuilder({
   };
 
   const peopleQuery = employeeSearch.trim().toLowerCase();
-  const visiblePeople = employees.filter(person => [person.employeeName, person.employeeId, person.designation, person.department, person.location]
+  const visiblePeople = employees.filter(person => (person.personnelType || 'employee') === peopleType).filter(person => [person.employeeName, person.employeeId, person.designation, person.department, person.location, person.email, person.phone]
     .some(value => value?.toLowerCase().includes(peopleQuery)));
 
   return (
@@ -356,7 +357,14 @@ export default function PayslipBuilder({
       {profilesOnly && <section className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div><h1 className="text-2xl font-bold">People</h1><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{employees.length} saved {employees.length === 1 ? 'person' : 'people'}. Reuse their profiles in letters, certificates, and payslips.</p></div>
-          <button type="button" onClick={() => { setProfileSource('manual'); setEditingProfile(emptyEmployeeProfile()); setShowEmployeeModal(true); }} className="studio-button studio-button-primary"><Plus size={16}/>Create new profile</button>
+          <button type="button" onClick={() => { setProfileSource('manual'); setEditingProfile({ ...emptyEmployeeProfile(), personnelType: peopleType }); setShowEmployeeModal(true); }} className="studio-button studio-button-primary"><Plus size={16}/>Add {peopleType === 'intern' ? 'intern' : 'employee'}</button>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {(['employee', 'intern'] as const).map(type => <button key={type} type="button" aria-pressed={peopleType === type} onClick={() => { setPeopleType(type); setConfirmDeleteId(null); }} className={`rounded-2xl border p-5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${peopleType === type ? 'border-teal-600 bg-teal-50 dark:bg-teal-950' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'}`}>
+            <span className="block text-lg font-bold">{type === 'employee' ? 'Employees' : 'Interns'}</span>
+            <span className="mt-2 block text-2xl font-bold">{employees.filter(person => (person.personnelType || 'employee') === type).length}</span>
+            <span className="mt-2 block text-sm text-slate-600 dark:text-slate-300">{type === 'employee' ? 'Employee profiles and employment details' : 'Intern profiles, duration and stipend details'}</span>
+          </button>)}
         </div>
         {!!employees.length && <label className="block text-sm font-semibold">Search people<input type="search" value={employeeSearch} onChange={event => setEmployeeSearch(event.target.value)} placeholder="Name, ID, role, department or location" className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-4 dark:border-slate-700 dark:bg-slate-900"/></label>}
         {visiblePeople.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{visiblePeople.map(person => <article key={person.employeeId} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -364,6 +372,8 @@ export default function PayslipBuilder({
           <h2 className="mt-4 break-words text-lg font-bold">{person.employeeName}</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{[person.designation, person.department].filter(Boolean).join(' · ') || 'Role not added'}</p>
           {person.location && <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{person.location}</p>}
+          {person.email && <p className="mt-1 break-all text-sm text-slate-500 dark:text-slate-400">{person.email}</p>}
+          {person.phone && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{person.phone}</p>}
           {person.dateOfJoining && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Joined {person.dateOfJoining}</p>}
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
             <button type="button" onClick={() => { setEditingProfile(person); setShowEmployeeModal(true); }} className="studio-button studio-button-secondary" aria-label={`Edit ${person.employeeName}`}><Edit size={16}/>Edit profile</button>

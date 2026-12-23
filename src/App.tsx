@@ -340,7 +340,7 @@ export default function App() {
   const handleSaveEmployees = async (employees: EmployeeProfile[]) => {
     try {
       const assigned: EmployeeProfile[] = [];
-      for (const employee of employees) assigned.push(employee.employeeId ? employee : { ...employee, employeeId: await reserveStudioIdentifier('employee') });
+      for (const employee of employees) assigned.push(employee.employeeId ? employee : { ...employee, employeeId: await reserveStudioIdentifier(employee.personnelType === 'intern' ? 'intern' : 'employee') });
       return await updateDbState({ employees: assigned });
     } catch (error) { setSaveError(errorMessage(error)); return false; }
   };

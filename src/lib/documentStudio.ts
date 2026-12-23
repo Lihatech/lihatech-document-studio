@@ -3,6 +3,7 @@ import { auth } from './firebase';
 import type { Certificate, Client, CompanySettings, Course, Invoice, Letter, Payslip, RecentActivity } from '../types';
 
 export interface EmployeeProfile {
+  email?: string; phone?: string;
   sourceOfferId?: string;
   personnelType?: 'employee' | 'intern'; studentId?: string; endDate?: string;
   address?: string; stipend?: string; duration?: string; mode?: string; employmentType?: string;
@@ -18,7 +19,7 @@ export interface EmployeeProfile {
   lop: number; basicSalary: number; hra: number; allowances: number; pf: number; professionalTax: number;
 }
 
-export async function reserveStudioIdentifier(kind: 'employee' | 'letter' | 'payslip'): Promise<string> {
+export async function reserveStudioIdentifier(kind: 'employee' | 'intern' | 'letter' | 'payslip'): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured.');
   const { data, error } = await supabase.rpc('reserve_studio_identifier', { p_kind: kind });
   if (error) throw error;

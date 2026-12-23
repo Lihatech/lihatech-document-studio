@@ -68,6 +68,8 @@ export default function PersonProfileFields({ profile, onChange, onPayChange, di
           <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{profile.employeeId || 'Assigned automatically when saved'}</p>
         </div>
         {field('employeeName', 'Full name *', 'Enter the full name')}
+        {field('email', 'Email', 'name@example.com', 'email')}
+        {field('phone', 'Phone', 'Contact number', 'tel')}
         {field('designation', 'Designation / role', intern ? 'e.g. AI/ML Intern' : 'e.g. Software Engineer')}
         {field('department', 'Department', 'e.g. Engineering')}
         {field('location', 'Work location', 'e.g. Kolhapur Office')}

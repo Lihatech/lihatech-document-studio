@@ -39,5 +39,24 @@ try {
   const ids=allocations.map(result=>result.rows[0].id);
   assert.equal(new Set(ids).size,20,'Repeated allocation never repeats a personnel ID');
   assert.equal(ids[0],'TL-101');assert.equal(ids.at(-1),'TL-120');
+  await db.exec('create table public.students(id uuid primary key);');
+  await db.query(`insert into public.document_studio_records(kind,record_id,data) values
+    ('employee','TL-119','{"employeeId":"TL-119","employeeName":"Existing Person"}')`);
+  await db.exec(await readFile('supabase/migrations/20261221000000_people_directory.sql','utf8'));
+  assert.equal((await db.query("select person_type from public.people where person_code='TL-119'")).rows[0].person_type,'employee','Existing profiles are backfilled without renumbering');
+  const intern = await db.query("select public.reserve_studio_identifier('intern') as id");
+  assert.equal(intern.rows[0].id,'TL-INT-101');
+  assert.equal((await db.query("select public.reserve_studio_identifier('employee') as id")).rows[0].id,'TL-121');
+  await db.query(`insert into public.document_studio_records(kind,record_id,data) values
+    ('employee','TL-INT-101','{"employeeId":"TL-INT-101","employeeName":"Test Intern","personnelType":"intern","email":"INTERN@example.com"}')`);
+  const person = (await db.query("select * from public.people where person_code='TL-INT-101'")).rows[0];
+  assert.equal(person.person_type,'intern');assert.equal(person.email,'intern@example.com');
+  await db.query("update public.document_studio_records set archived=true where record_id='TL-INT-101'");
+  assert.equal((await db.query('select archived from public.people where id=$1',[person.id])).rows[0].archived,true);
+  await db.exec('set role anon');
+  await db.exec(`select set_config('request.jwt.claims','{}',false)`);
+  assert.equal((await db.query('select * from public.people')).rows.length,0,'Non-admin cannot read HR profiles');
+  await assert.rejects(db.query("select public.reserve_studio_identifier('intern')"));
+  await db.exec('reset role');
   console.log('Database migrations, accepted-offer onboarding, duplicate protection, reference stability, salary validation, rollback, and ID allocation pass.');
 } finally {await db.close();}
