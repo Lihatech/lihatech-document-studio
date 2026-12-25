@@ -1,5 +1,10 @@
 # WorkLog database bootstrap
 
+Update: People synchronization is now implemented. Read
+[people-worklog-sync.md](people-worklog-sync.md) for the account fields and current
+runtime restrictions. Employee/intern accounts must be provisioned centrally;
+the runtime can no longer create/delete accounts or edit identity/activation.
+
 Applied snapshot: WorkLog commit `6fc1f86ae1fa66c57286f6bc9cd6cc64aa0de017`.
 Migration: `20261223020000_worklog_private_bootstrap.sql`.
 

@@ -1,5 +1,9 @@
 # EMS integration for Affan
 
+People profiles now synchronize into `ems.accounts_user` after a valid email is
+saved. See [people-worklog-sync.md](people-worklog-sync.md). Use its `person_id`
+mapping and current `is_active` state; do not independently create user accounts.
+
 Use Firebase Google sign-in from the existing web configuration. Create the
 Supabase browser client with the public publishable key and an `accessToken`
 callback that returns `firebaseAuth.currentUser.getIdToken()`. See
