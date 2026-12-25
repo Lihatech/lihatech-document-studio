@@ -1,4 +1,5 @@
 import { getLetterReference } from '../../utils/letterReference';
+import { cleanRecipientAddress } from '../../utils/recipientAddress';
 import React from 'react';
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
 import { Letter, CompanySettings } from '../../types';
@@ -314,6 +315,7 @@ interface InternshipOfferLetterPDFProps {
 }
 
 export default function InternshipOfferLetterPDF({ letter, settings }: InternshipOfferLetterPDFProps) {
+  letter = { ...letter, collegeName: cleanRecipientAddress(letter.collegeName) };
   const referenceId = getLetterReference(letter);
   
   const formatDate = (dateStr: string) => {

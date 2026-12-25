@@ -1,4 +1,5 @@
 import { getLetterReference } from '../../utils/letterReference';
+import { cleanRecipientAddress } from '../../utils/recipientAddress';
 import { getOfferSalaryBreakdown } from '../../utils/compensation';
 import React, { useRef, useState, useEffect } from 'react';
 import { 
@@ -28,6 +29,9 @@ const A4_HEIGHT = 1130;
 const PREVIEW_PADDING = 48;
 
 export default function LetterPreview({ letter, settings, onClose, showActions = true }: LetterPreviewProps) {
+  if (letter.letterType === 'Internship Offer' || letter.letterType === 'Job Offer') {
+    letter = { ...letter, collegeName: cleanRecipientAddress(letter.collegeName) };
+  }
   settings = { ...settings, ...LETTER_CONTACT, stampUrl: letter.includeStamp === false ? '' : settings.stampUrl, signatureUrl: letter.includeSignature === false ? '' : settings.signatureUrl };
   const numPages = letter.letterType === 'Internship Offer' || letter.letterType === 'Letter of Intent' ? 2 : (letter.letterType === 'Job Offer' ? 4 : 1);
   const totalHeightWithSpacers = A4_HEIGHT * numPages + (numPages - 1) * 32;

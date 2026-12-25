@@ -1,4 +1,5 @@
 import { getLetterReference } from '../../utils/letterReference';
+import { cleanRecipientAddress } from '../../utils/recipientAddress';
 import { getOfferSalaryBreakdown } from '../../utils/compensation';
 import React from 'react';
 import { Document, Page, View, Text, Image, StyleSheet, Font } from '@react-pdf/renderer';
@@ -384,6 +385,7 @@ interface JobOfferLetterPDFProps {
 }
 
 export default function JobOfferLetterPDF({ letter, settings }: JobOfferLetterPDFProps) {
+  letter = { ...letter, collegeName: cleanRecipientAddress(letter.collegeName) };
   const referenceId = getLetterReference(letter);
   
   const formatDate = (dateStr: string) => {
