@@ -25,6 +25,7 @@ import PayslipPreview from '../components/payslip/PayslipPreview';
 import { getPayslipMonths, payslipMonthInput, currentPayslipMonth } from '../utils/payslipMonths';
 import EmployeeProfileSelect from '../components/EmployeeProfileSelect';
 import PersonProfileFields from '../components/PersonProfileFields';
+import PeopleArchive from '../components/PeopleArchive';
 
 interface PayslipBuilderProps {
   offers?: Letter[];
@@ -80,6 +81,7 @@ export default function PayslipBuilder({
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [peopleType, setPeopleType] = useState<'employee' | 'intern'>('employee');
+  const [showPeopleArchive, setShowPeopleArchive] = useState(false);
 
   // Dynamic Employee Storage & Editing State
   const [editingProfile, setEditingProfile] = useState<EmployeeProfile | null>(null);
@@ -355,9 +357,10 @@ export default function PayslipBuilder({
   return (
     <div className="space-y-6 animate-fade-in py-2" id="payslip-builder-workspace">
       {profilesOnly && <section className="space-y-5">
+        {showPeopleArchive && <PeopleArchive employees={employees} onSaveEmployees={onSaveEmployees} onClose={() => setShowPeopleArchive(false)} />}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div><h1 className="text-2xl font-bold">People</h1><p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{employees.length} saved {employees.length === 1 ? 'person' : 'people'}. Reuse their profiles in letters, certificates, and payslips.</p></div>
-          <button type="button" onClick={() => { setProfileSource('manual'); setEditingProfile({ ...emptyEmployeeProfile(), personnelType: peopleType }); setShowEmployeeModal(true); }} className="studio-button studio-button-primary"><Plus size={16}/>Add {peopleType === 'intern' ? 'intern' : 'employee'}</button>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setShowPeopleArchive(true)} className="studio-button studio-button-secondary"><Trash2 size={16}/>Archive / Bin</button><button type="button" onClick={() => { setProfileSource('manual'); setEditingProfile({ ...emptyEmployeeProfile(), personnelType: peopleType }); setShowEmployeeModal(true); }} className="studio-button studio-button-primary"><Plus size={16}/>Add {peopleType === 'intern' ? 'intern' : 'employee'}</button></div>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {(['employee', 'intern'] as const).map(type => <button key={type} type="button" aria-pressed={peopleType === type} onClick={() => { setPeopleType(type); setConfirmDeleteId(null); }} className={`rounded-2xl border p-5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${peopleType === type ? 'border-teal-600 bg-teal-50 dark:bg-teal-950' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'}`}>
@@ -377,12 +380,12 @@ export default function PayslipBuilder({
           {person.dateOfJoining && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Joined {person.dateOfJoining}</p>}
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
             <button type="button" onClick={() => { setEditingProfile(person); setShowEmployeeModal(true); }} className="studio-button studio-button-secondary" aria-label={`Edit ${person.employeeName}`}><Edit size={16}/>Edit profile</button>
-            {confirmDeleteId === person.employeeId ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm">Remove profile?</span><button type="button" disabled={savingProfile} className="studio-button studio-button-secondary text-rose-600" onClick={async () => {
+            {confirmDeleteId === person.employeeId ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm">Move profile to archive?</span><button type="button" disabled={savingProfile} className="studio-button studio-button-secondary text-rose-600" onClick={async () => {
               if (profileSaveRef.current) return;
               profileSaveRef.current = true; setSavingProfile(true);
               try { if (await onSaveEmployees(employees.filter(row => row.employeeId !== person.employeeId))) setConfirmDeleteId(null); }
               finally { profileSaveRef.current = false; setSavingProfile(false); }
-            }}>{savingProfile ? 'Removing…' : 'Remove'}</button><button type="button" disabled={savingProfile} onClick={() => setConfirmDeleteId(null)} className="studio-button studio-button-secondary">Cancel</button></div> : <button type="button" aria-label={`Remove ${person.employeeName}`} onClick={() => setConfirmDeleteId(person.employeeId)} className="studio-button studio-button-secondary text-rose-600"><Trash2 size={16}/></button>}
+            }}>{savingProfile ? 'Archiving…' : 'Archive'}</button><button type="button" disabled={savingProfile} onClick={() => setConfirmDeleteId(null)} className="studio-button studio-button-secondary">Cancel</button></div> : <button type="button" aria-label={`Archive ${person.employeeName}`} onClick={() => setConfirmDeleteId(person.employeeId)} className="studio-button studio-button-secondary text-rose-600"><Trash2 size={16}/></button>}
           </div>
         </article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900"><Users className="mx-auto mb-3 text-slate-400"/><h2 className="font-semibold">{peopleQuery ? 'No matching people' : 'No people added yet'}</h2><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{peopleQuery ? 'Try another name, ID or role.' : 'Choose Create new profile to add an employee or intern.'}</p></div>}
       </section>}
